@@ -6,7 +6,12 @@
 // consumer sees.
 
 import type { PrismaClient } from "../../generated/control-client/client.js";
-import { isUniqueConstraintError, sanitizeUnexpectedError, uniqueConstraintTargetFields, withSanitizedErrors } from "./errors.js";
+import {
+  isUniqueConstraintError,
+  sanitizeUnexpectedError,
+  uniqueConstraintTargetFields,
+  withSanitizedErrors,
+} from "./errors.js";
 import type { CreateUserResult, CreateUserInput, UserRecord, UserRepository } from "./types.js";
 
 /** The minimal, safe column set every query below selects — never `passwordHash`/`passwordSalt`/`passwordParamsVersion`/`sessionTokenVersion`/pending-email-change fields (see UserRecord's own doc comment). */

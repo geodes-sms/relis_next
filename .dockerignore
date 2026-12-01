@@ -19,3 +19,9 @@ coverage
 .env
 .env.*
 !.env.example
+
+# Host-only quality evidence and generated clients are rebuilt in each image.
+artifacts
+test-results
+playwright-report
+packages/database/generated

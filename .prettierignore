@@ -1,0 +1,13 @@
+**/node_modules/
+**/dist/
+**/.next/
+**/coverage/
+**/next-env.d.ts
+packages/database/generated/
+pnpm-lock.yaml
+artifacts/
+test-results/
+playwright-report/
+# Canonical snapshots retain exact source bytes; fixtures may depend on whitespace.
+docs/engineering/
+tests/fixtures/

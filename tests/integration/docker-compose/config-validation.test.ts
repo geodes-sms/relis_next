@@ -1,7 +1,13 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { type ComposeProject, cleanupComposeProject, composeRun, isDockerAvailableSync, uniqueProjectName } from "@relis/test-utils";
+import {
+  type ComposeProject,
+  cleanupComposeProject,
+  composeRun,
+  isDockerAvailableSync,
+  uniqueProjectName,
+} from "@relis/test-utils";
 
 // Proves that the migrate-control service — the one Compose service that
 // genuinely requires CONTROL_DATABASE_URL, with no safe default (see
@@ -41,14 +47,17 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/config-validation.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is reachable) " +
       "in this environment. These cases were not executed; this is a reported blocker, not a pass.",
   );
 }
 
-const MIGRATE_COMMAND = ["sh", "-c", "pnpm --filter @relis/config build && pnpm --filter @relis/database run migrate control"];
+const MIGRATE_COMMAND = [
+  "sh",
+  "-c",
+  "pnpm --filter @relis/config build && pnpm --filter @relis/database run migrate control",
+];
 
 describe.runIf(dockerAvailable)("missing/invalid required configuration (migrate-control)", () => {
   const project: ComposeProject = { projectName: uniqueProjectName("relis-config-fail"), composeFile, cwd: repoRoot };
@@ -61,7 +70,12 @@ describe.runIf(dockerAvailable)("missing/invalid required configuration (migrate
   }, 60000);
 
   it("blocks on a genuinely missing CONTROL_DATABASE_URL, before invoking Prisma", async () => {
-    const result = await composeRun(project, "migrate-control", { CONTROL_DATABASE_URL: "" }, { command: MIGRATE_COMMAND, timeoutMs: 120000 });
+    const result = await composeRun(
+      project,
+      "migrate-control",
+      { CONTROL_DATABASE_URL: "" },
+      { command: MIGRATE_COMMAND, timeoutMs: 120000 },
+    );
 
     expect(result.exitCode).not.toBe(0);
     // migrate.ts's runMigrate() reports ConfigValidationError via
@@ -107,8 +121,9 @@ describe.runIf(dockerAvailable)("missing/invalid required configuration (migrate
   }, 120000);
 });
 
-describe.skipIf(dockerAvailable)("missing/invalid required configuration (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("missing/invalid required configuration (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

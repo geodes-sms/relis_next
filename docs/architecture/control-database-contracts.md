@@ -1,8 +1,10 @@
 # Control DB contracts — consolidated requirements inventory
 
+Current product amendment: UI-001 in the [decision register](../engineering/decisions.md) supersedes the locale resolver and language-preference behavior described in this dated source inventory. The existing nullable `preferredLocale` schema field is retained as historical storage; this task does not drop data or edit applied migrations.
+
 Local sub-issue: [03.02 — Consolidate the Control DB contracts required by
-consuming tasks](../../../context/notion-tasks/sub-issues/03-02.md), under
-parent [03 — Create control Prisma schema](../../../context/notion-tasks/03-control-prisma.md).
+consuming tasks](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-02.md), under
+parent [03 — Create control Prisma schema](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/03-control-prisma.md).
 
 ## 0. Purpose and boundaries
 
@@ -18,7 +20,7 @@ and documentation deliverable only**:
   / unspecified) and traced to the exact guide and field it comes from.
 - It does **not** resolve the `PROJECT_OWNER`/`PROJECT_ADMIN` conflict or any
   other contradiction found below — those are recorded as decision gates for
-  [03.03](../../../context/notion-tasks/sub-issues/03-03.md) (role/ownership)
+  [03.03](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-03.md) (role/ownership)
   and, where schema-relevant but not role-related, flagged for 03.04 to
   resolve with the user before implementation.
 - No implementation code, Prisma schema, migration, generated client, or
@@ -37,29 +39,29 @@ other external browsing was performed, per this task's instructions):
 - [`control-database-inventory.md`](control-database-inventory.md) (03.01 baseline).
 - [`packages/contracts/package.json`](../../packages/contracts/package.json) and
   [`packages/contracts/src/index.ts`](../../packages/contracts/src/index.ts) (code-inspected).
-- [`context/notion-tasks/PENDING-DECISIONS.md`](../../../context/notion-tasks/PENDING-DECISIONS.md) (items 1, 2, 3, 6, 7, 11, 14, 19 are directly relevant here and are cited by number throughout).
+- [`context/notion-tasks/PENDING-DECISIONS.md`](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md) (items 1, 2, 3, 6, 7, 11, 14, 19 are directly relevant here and are cited by number throughout).
 - Consuming-task guides, read in full:
-  [06 — job platform](../../../context/notion-tasks/06-job-platform.md),
-  [07 — storage](../../../context/notion-tasks/07-storage.md),
-  [08 — installation/demo](../../../context/notion-tasks/08-installation-demo.md),
-  [09 — login/sessions](../../../context/notion-tasks/09-login-sessions.md),
-  [10 — registration](../../../context/notion-tasks/10-registration.md),
-  [11 — password reset](../../../context/notion-tasks/11-password-reset.md),
-  [12 — profile](../../../context/notion-tasks/12-profile.md),
-  [13 — admin users](../../../context/notion-tasks/13-admin-users.md),
-  [14 — Google OIDC](../../../context/notion-tasks/14-google-oidc.md),
-  [15 — membership](../../../context/notion-tasks/15-membership.md),
-  [16 — project template/provisioning](../../../context/notion-tasks/16-project-template.md),
-  [17 — project DB resolver](../../../context/notion-tasks/17-project-resolver.md),
-  [18 — protocol wizard](../../../context/notion-tasks/18-protocol-wizard.md),
-  [19 — project lifecycle](../../../context/notion-tasks/19-project-lifecycle.md),
-  [20 — project workspace](../../../context/notion-tasks/20-project-workspace.md) (Data model section only, for its one Control DB addition),
-  [21 — project settings](../../../context/notion-tasks/21-project-settings.md),
-  [22 — audit/undo](../../../context/notion-tasks/22-audit-undo.md),
-  [23 — system settings](../../../context/notion-tasks/23-system-settings.md) (read as a cross-reference for where configuration values named by other guides — e.g. invitation validity, registration mode, Google OIDC enablement — are likely owned; **not** one of this sub-issue's eight domains),
-  [39 — CSV/BibTeX reporting exports](../../../context/notion-tasks/39-csv-bibtex-exports.md) and
-  [40 — Python/R statistical exports](../../../context/notion-tasks/40-python-r-exports.md) (read to reconcile their explicit direct-streaming, no-job, no-persistence contract against the generic job/storage expectations in 06/07 — see §3.7 and decision gate §5.11; **not** a new domain, and no export feature is designed here),
-  [41 — backup/restore and hardening](../../../context/notion-tasks/41-backup-hardening.md) (read solely because 22 — UI behavior explicitly defers audit retention/anonymization to it; see the cross-reference note after §3.8 and decision gate §5.12 — **implementing 41 remains entirely out of scope for this sub-issue**, and no backup/restore schema is proposed here).
+  [06 — job platform](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/06-job-platform.md),
+  [07 — storage](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/07-storage.md),
+  [08 — installation/demo](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/08-installation-demo.md),
+  [09 — login/sessions](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/09-login-sessions.md),
+  [10 — registration](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/10-registration.md),
+  [11 — password reset](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/11-password-reset.md),
+  [12 — profile](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/12-profile.md),
+  [13 — admin users](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/13-admin-users.md),
+  [14 — Google OIDC](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/14-google-oidc.md),
+  [15 — membership](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/15-membership.md),
+  [16 — project template/provisioning](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/16-project-template.md),
+  [17 — project DB resolver](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/17-project-resolver.md),
+  [18 — protocol wizard](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/18-protocol-wizard.md),
+  [19 — project lifecycle](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/19-project-lifecycle.md),
+  [20 — project workspace](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/20-project-workspace.md) (Data model section only, for its one Control DB addition),
+  [21 — project settings](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/21-project-settings.md),
+  [22 — audit/undo](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/22-audit-undo.md),
+  [23 — system settings](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/23-system-settings.md) (read as a cross-reference for where configuration values named by other guides — e.g. invitation validity, registration mode, Google OIDC enablement — are likely owned; **not** one of this sub-issue's eight domains),
+  [39 — CSV/BibTeX reporting exports](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/39-csv-bibtex-exports.md) and
+  [40 — Python/R statistical exports](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/40-python-r-exports.md) (read to reconcile their explicit direct-streaming, no-job, no-persistence contract against the generic job/storage expectations in 06/07 — see §3.7 and decision gate §5.11; **not** a new domain, and no export feature is designed here),
+  [41 — backup/restore and hardening](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/41-backup-hardening.md) (read solely because 22 — UI behavior explicitly defers audit retention/anonymization to it; see the cross-reference note after §3.8 and decision gate §5.12 — **implementing 41 remains entirely out of scope for this sub-issue**, and no backup/restore schema is proposed here).
 
 **Citation convention:** every row below cites a guide file and the exact
 Notion-card field it was reproduced under (e.g. "15 — Data model", "18 — API
@@ -254,17 +256,17 @@ work it blocks. None of these is resolved by this document; recording them
 does not authorize picking a side.
 
 **5.1 — `PROJECT_OWNER` vs. `PROJECT_ADMIN` (role model). RESOLVED in
-[03.03](../../../context/notion-tasks/sub-issues/03-03.md) — see
+[03.03](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-03.md) — see
 [`control-database-role-decision.md`](control-database-role-decision.md).**
 Conflicting sources (unchanged, preserved for traceability):
-[15 — Data model/Users and permissions](../../../context/notion-tasks/15-membership.md)
+[15 — Data model/Users and permissions](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/15-membership.md)
 (five-value role enum headed by `PROJECT_ADMIN`, membership statuses
-`ACTIVE`/`REMOVED` only) vs. [18 — Users and permissions/API behavior](../../../context/notion-tasks/18-protocol-wizard.md)
+`ACTIVE`/`REMOVED` only) vs. [18 — Users and permissions/API behavior](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/18-protocol-wizard.md)
 (a protected `PROJECT_OWNER`, a `PENDING_PROVISIONING` status, and a
 backend-enforced correspondence to `Project.createdByUserId`); also named in
-[21 — Users and permissions](../../../context/notion-tasks/21-project-settings.md)
+[21 — Users and permissions](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/21-project-settings.md)
 (`PROJECT_OWNER` as the only General-settings-authorized role) and
-[PENDING-DECISIONS item 2](../../../context/notion-tasks/PENDING-DECISIONS.md).
+[PENDING-DECISIONS item 2](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md).
 Affected consumers: 15, 16, 18, 19, 21, 22 (audit role-mapping), 23.
 **Decision (user-approved):** `PROJECT_OWNER` replaces `PROJECT_ADMIN` as
 the sole protected creator role — not an alias layered on top of it, and
@@ -275,12 +277,12 @@ full textual evidence (15's own prose already uses "Project Owner" and
 (three values: `PENDING_PROVISIONING`, `ACTIVE`, `REMOVED`) for 03.04.
 
 **5.2 — Last Project Manager vs. last Project Admin guard. RESOLVED in
-[03.03](../../../context/notion-tasks/sub-issues/03-03.md) — see
+[03.03](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-03.md) — see
 [`control-database-role-decision.md`](control-database-role-decision.md)
 §3.2.** Conflicting sources (unchanged, preserved for traceability): both
 **within guide 15 itself** — Acceptance criteria ("Removing the last
 Project Admin is rejected") vs. API behavior ("does not violate the
-last-Project-Manager guard"); also [PENDING-DECISIONS item 2](../../../context/notion-tasks/PENDING-DECISIONS.md).
+last-Project-Manager guard"); also [PENDING-DECISIONS item 2](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md).
 Affected consumers: 15 only. **Decision (user-approved):** the Owner's
 protection is absolute and not count-based (no "last member" check is
 needed for the Owner — it simply can never be removed); there is **no**
@@ -290,7 +292,7 @@ rejected as a real, independent rule going forward.
 
 **5.3 — Invitation expiry: 7 days vs. 48 hours.** Conflicting sources: 15 —
 UI/API behavior (7-day default, admin-configurable) vs. 15 — Jobs behavior
-(48 hours); [PENDING-DECISIONS item 3](../../../context/notion-tasks/PENDING-DECISIONS.md).
+(48 hours); [PENDING-DECISIONS item 3](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md).
 Affected consumers: 15 (token generation, UI display, scheduled cleanup); 23
 (if the value is meant to be admin-configurable, its storage key is also
 undefined — see §3.5). Precise question: is the default 7 days (configurable)
@@ -300,7 +302,7 @@ expiry default/validation and the scheduled-cleanup job's cutoff logic.
 **5.4 — Who may create a project.** Conflicting sources: 19 — Behavior ("any
 authenticated user can start a project-creation draft") vs. 18 — Users and
 permissions ("users with project-creation permission can start... a draft");
-[PENDING-DECISIONS item 6](../../../context/notion-tasks/PENDING-DECISIONS.md).
+[PENDING-DECISIONS item 6](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md).
 Affected consumers: 18, 19. Precise question: is draft/project creation open
 to every authenticated user, or gated by a permission/role that no source
 names explicitly? Blocks: whether `Draft` creation needs an authorization
@@ -308,14 +310,14 @@ check against a field that does not yet exist anywhere in this inventory (a
 "can-create-projects" flag/role has no source-named representation).
 
 **5.5 — Project ownership/administration access matrix. RESOLVED in
-[03.03](../../../context/notion-tasks/sub-issues/03-03.md) — see
+[03.03](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-03.md) — see
 [`control-database-role-decision.md`](control-database-role-decision.md)
 §3.4/§5.** Conflicting sources (unchanged, preserved for traceability): 19 —
 Gaps (creator-plus-Application-Administrator access alternates with
 owner-only editing — resolved by noting the creator *is* the Owner, so these
 were never actually different grantees) and 21 — Gaps (Owner-only per
 Users/permissions vs. Project-Manager-inclusive per UI behavior's "Access
-rules"); [PENDING-DECISIONS items 6 and 11](../../../context/notion-tasks/PENDING-DECISIONS.md)
+rules"); [PENDING-DECISIONS items 6 and 11](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md)
 (item 6 remains open for the unrelated "who may create a project" question —
 see §5.4 above; only item 11's settings-access half is closed here).
 Affected consumers: 19, 21. **Decision (user-approved):** `PROJECT_OWNER`
@@ -333,7 +335,7 @@ most of UI behavior/API behavior/Acceptance-criteria-prose (no
 revision/version-comparison/activation/rollback UI) vs. 21 — Jobs behavior
 (describes an "idempotent revision job," "persist validation, impact,
 progress, and failure reports for the revision," and "duplicate protocol
-versions"); [PENDING-DECISIONS item 11](../../../context/notion-tasks/PENDING-DECISIONS.md).
+versions"); [PENDING-DECISIONS item 11](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md).
 Affected consumers: 21, 23 (which explicitly warns its own labels/settings
 revision model "must not reintroduce protocol revisions prohibited in
 [21]"). Precise question: does Project Settings ever need any
@@ -346,8 +348,8 @@ prohibits them in its majority text while its own Jobs behavior field
 contradicts that.
 
 **5.7 — Project DB connection-mapping storage (missing information, not a
-conflict).** No source states this. [17 — Data model](../../../context/notion-tasks/17-project-resolver.md)
-is entirely empty ("Data model: Empty"); [16 — Data model](../../../context/notion-tasks/16-project-template.md)
+conflict).** No source states this. [17 — Data model](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/17-project-resolver.md)
+is entirely empty ("Data model: Empty"); [16 — Data model](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/16-project-template.md)
 lists provisioning metadata but no explicit "physical database
 identifier/connection reference" field, even though 16 — API behavior is
 explicit that this value must never be exposed to a client. Affected
@@ -387,18 +389,18 @@ deleted, archived, or retained and linked to the resulting Project for
 history? Blocks: `Draft` entity lifecycle/retention design in 03.04.
 
 **5.11 — Job/storage-backed exports (06/07) vs. direct-streaming exports
-(39/40).** Conflicting sources: [06 — job platform](../../../context/notion-tasks/06-job-platform.md)/
-[07 — storage](../../../context/notion-tasks/07-storage.md) describe a
-generic job-backed, potentially persisted export model, while [39 — Gaps](../../../context/notion-tasks/39-csv-bibtex-exports.md)
+(39/40).** Conflicting sources: [06 — job platform](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/06-job-platform.md)/
+[07 — storage](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/07-storage.md) describe a
+generic job-backed, potentially persisted export model, while [39 — Gaps](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/39-csv-bibtex-exports.md)
 states plainly: *"This task's 'no job/no persistence' contract also
 conflicts with the generic jobs/storage platform's expectation of persisted
 exports (06/07) — follow this ticket's specific direct-streaming contract,
-not the generic one"*; [40](../../../context/notion-tasks/40-python-r-exports.md)
+not the generic one"*; [40](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/40-python-r-exports.md)
 states the same no-job/no-persistence contract independently. A **second,
 separate** conflict on the same two guides: 39 — Users and permissions says
 "every application user" can generate an export, directly contradicted by
 39's own API behavior's project/export-authorization requirement;
-[PENDING-DECISIONS item 14](../../../context/notion-tasks/PENDING-DECISIONS.md)
+[PENDING-DECISIONS item 14](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md)
 records both. Affected consumers: 06, 07, 39, 40. Precise questions: (a)
 should every future export feature default to the generic job/storage model
 unless a guide states otherwise (as 39/40 already do), or is there a broader
@@ -416,7 +418,7 @@ records are append-only at the data-access layer — there is no update or
 hard-delete code path for them anywhere in the codebase") and 22 — UI
 behavior ("Never provide a UI action to erase audit history. Retention or
 anonymization is handled through the dedicated hardening policy [41]") vs.
-[41 — Data model/Acceptance criteria](../../../context/notion-tasks/41-backup-hardening.md)
+[41 — Data model/Acceptance criteria](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/41-backup-hardening.md)
 (versioned retention/anonymization policies, executed through
 `executeRetentionAction`, covering unnamed "categories" of data). Affected
 consumers: 22, 41, and — if 41's retention scope is ever extended to audit
@@ -571,7 +573,7 @@ and tests the eventual schema/repositories.
 ## 8. Schema-readiness data dictionary (closed by 03.04)
 
 Added for [03.04 — Implement versioned Control schema, migrations and
-generated client](../../../context/notion-tasks/sub-issues/03-04.md), which
+generated client](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-04.md), which
 required this document to state candidate keys, uniqueness scopes,
 nullability, relationships, and lifecycle/sensitivity for every proposed
 model before implementation. This section is the authoritative trace from

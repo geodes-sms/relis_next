@@ -175,3 +175,8 @@ playwright/.cache/
 !/storage/exports/.gitkeep
 /storage/temp/**
 !/storage/temp/.gitkeep
+
+# Required quality reports and browser traces (may contain test details).
+/artifacts/
+/test-results/
+/playwright-report/

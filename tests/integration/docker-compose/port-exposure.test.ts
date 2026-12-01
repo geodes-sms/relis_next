@@ -44,7 +44,6 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/port-exposure.test.ts] Docker-dependent blocks SKIPPED: the `docker` CLI is not available " +
       "(or no daemon is reachable) in this environment. Resolved-configuration and runtime port bindings were not " +
@@ -87,7 +86,9 @@ describe("isLoopbackOnlyHostIp / assertLoopbackOnlyBindings — wildcard rejecti
   });
 
   it("assertLoopbackOnlyBindings passes a genuinely loopback-only binding map", () => {
-    const bindings: Record<string, ContainerPortBinding[] | null> = { "80/tcp": [{ hostIp: "127.0.0.1", hostPort: "8080" }] };
+    const bindings: Record<string, ContainerPortBinding[] | null> = {
+      "80/tcp": [{ hostIp: "127.0.0.1", hostPort: "8080" }],
+    };
     expect(() => assertLoopbackOnlyBindings(bindings, "nginx (fake)")).not.toThrow();
   });
 
@@ -97,12 +98,16 @@ describe("isLoopbackOnlyHostIp / assertLoopbackOnlyBindings — wildcard rejecti
   });
 
   it("assertLoopbackOnlyBindings REJECTS a wildcard 0.0.0.0 binding, naming the exact port and address", () => {
-    const bindings: Record<string, ContainerPortBinding[] | null> = { "8080/tcp": [{ hostIp: "0.0.0.0", hostPort: "8080" }] };
+    const bindings: Record<string, ContainerPortBinding[] | null> = {
+      "8080/tcp": [{ hostIp: "0.0.0.0", hostPort: "8080" }],
+    };
     expect(() => assertLoopbackOnlyBindings(bindings, "nginx (fake, unsafe)")).toThrow(/8080\/tcp.*0\.0\.0\.0/s);
   });
 
   it("assertLoopbackOnlyBindings REJECTS a wildcard :: binding", () => {
-    const bindings: Record<string, ContainerPortBinding[] | null> = { "8333/tcp": [{ hostIp: "::", hostPort: "8333" }] };
+    const bindings: Record<string, ContainerPortBinding[] | null> = {
+      "8333/tcp": [{ hostIp: "::", hostPort: "8333" }],
+    };
     expect(() => assertLoopbackOnlyBindings(bindings, "storage (fake, unsafe)")).toThrow(/8333\/tcp.*::/s);
   });
 
@@ -253,16 +258,21 @@ describe.runIf(dockerAvailable)("real running containers — actual host port bi
     expect(bindings, `service "${service}" must have no HostConfig.PortBindings entries`).toEqual({});
   });
 
-  it.each(LOOPBACK_SERVICES)("binds %s's published port(s) to loopback (127.0.0.1) only — never a wildcard", async (service) => {
-    const bindings = await getContainerHostPortBindings(project, service);
-    // Must have published AT LEAST one real binding (this is an approved,
-    // intentionally-published development endpoint) — an empty result
-    // here would be a regression removing the documented endpoint, not a
-    // pass.
-    const totalBindings = Object.values(bindings).filter((list): list is ContainerPortBinding[] => list !== null).flat().length;
-    expect(totalBindings, `service "${service}" must publish at least one real host binding`).toBeGreaterThan(0);
-    expect(() => assertLoopbackOnlyBindings(bindings, service)).not.toThrow();
-  });
+  it.each(LOOPBACK_SERVICES)(
+    "binds %s's published port(s) to loopback (127.0.0.1) only — never a wildcard",
+    async (service) => {
+      const bindings = await getContainerHostPortBindings(project, service);
+      // Must have published AT LEAST one real binding (this is an approved,
+      // intentionally-published development endpoint) — an empty result
+      // here would be a regression removing the documented endpoint, not a
+      // pass.
+      const totalBindings = Object.values(bindings)
+        .filter((list): list is ContainerPortBinding[] => list !== null)
+        .flat().length;
+      expect(totalBindings, `service "${service}" must publish at least one real host binding`).toBeGreaterThan(0);
+      expect(() => assertLoopbackOnlyBindings(bindings, service)).not.toThrow();
+    },
+  );
 
   it("mailhog publishes ONLY its UI port (8025) — SMTP (1025) stays internal", async () => {
     const bindings = await getContainerHostPortBindings(project, "mailhog");
@@ -280,8 +290,9 @@ describe.runIf(dockerAvailable)("real running containers — actual host port bi
   });
 });
 
-describe.skipIf(dockerAvailable)("port exposure (Docker-dependent blocks blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("port exposure (Docker-dependent blocks blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

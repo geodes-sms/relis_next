@@ -155,7 +155,9 @@ describe("apps/web default (Turbopack) build", () => {
 
   it("when it succeeds: inlines the public sentinel and excludes the secret sentinel", async (ctx) => {
     if (!result || result.exitCode !== 0) {
-      ctx.skip("Default build did not succeed in this run — see the previous test for whether that is a known limitation or a real failure.");
+      ctx.skip(
+        "Default build did not succeed in this run — see the previous test for whether that is a known limitation or a real failure.",
+      );
       return;
     }
 

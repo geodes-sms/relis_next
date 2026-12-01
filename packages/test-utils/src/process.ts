@@ -220,11 +220,7 @@ export interface LongRunningProcess {
  * Spawns a process expected to keep running (a dev/start server) so a test
  * can assert on its output and then clean it up deterministically.
  */
-export function spawnLongRunning(
-  command: string,
-  args: string[],
-  options: SpawnOptions = {},
-): LongRunningProcess {
+export function spawnLongRunning(command: string, args: string[], options: SpawnOptions = {}): LongRunningProcess {
   const child = spawn(toShellCommand(command, args), { ...options, shell: true }) as ChildProcessWithoutNullStreams;
   let stdout = "";
   let stderr = "";

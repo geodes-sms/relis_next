@@ -59,7 +59,6 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[migration/control-prisma/client-smoke.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is " +
       "reachable) in this environment. Real Prisma-Client evidence was NOT produced by this run; this is a " +
@@ -73,7 +72,11 @@ const POSTGRES_DB = "relis_control";
 const PROJECT_TEST_DB_NAME = "relis_project_client_smoke_test";
 const EPHEMERAL_PORTS = { NGINX_HTTP_PORT: "0", MAILHOG_UI_PORT: "0", SEAWEEDFS_S3_PORT: "0" };
 
-const GENERATE_AND_RUN = (mode: string) => ["sh", "-c", `pnpm --filter @relis/database run generate:control && pnpm --filter @relis/database run smoke:control ${mode}`];
+const GENERATE_AND_RUN = (mode: string) => [
+  "sh",
+  "-c",
+  `pnpm --filter @relis/database run generate:control && pnpm --filter @relis/database run smoke:control ${mode}`,
+];
 
 interface SmokeResult {
   ok: boolean;
@@ -90,7 +93,11 @@ function parseSmokeResult(stdout: string): SmokeResult {
 }
 
 describe.runIf(dockerAvailable)("Control Prisma client — real write/read and negative evidence", () => {
-  const project: ComposeProject = { projectName: uniqueProjectName("relis-control-client-smoke"), composeFile, cwd: repoRoot };
+  const project: ComposeProject = {
+    projectName: uniqueProjectName("relis-control-client-smoke"),
+    composeFile,
+    cwd: repoRoot,
+  };
   const composeEnv = { POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, PROJECT_TEST_DB_NAME, ...EPHEMERAL_PORTS };
 
   let baselineVolumeNames: string[] = [];
@@ -101,14 +108,19 @@ describe.runIf(dockerAvailable)("Control Prisma client — real write/read and n
     resolved = await resolveComposePersistence(project, composeEnv);
     assertProvisioningSafety(resolved, baselineVolumeNames);
 
-    const up = await composeUp(project, composeEnv, ["postgres", "migrate-control"], { build: true, timeoutMs: 300000 });
+    const up = await composeUp(project, composeEnv, ["postgres", "migrate-control"], {
+      build: true,
+      timeoutMs: 300000,
+    });
     if (up.exitCode !== 0) {
       throw new Error(`docker compose up failed (exit ${up.exitCode}):\n${up.stdout}\n${up.stderr}`);
     }
     await waitForHealthy(project, "postgres", { env: composeEnv });
     const migrateExitCode = await waitForExitCode(project, "migrate-control", { env: composeEnv });
     if (migrateExitCode !== 0) {
-      throw new Error(`migrate-control did not exit 0 (exit ${migrateExitCode}) — cannot smoke-test the client against an unmigrated database`);
+      throw new Error(
+        `migrate-control did not exit 0 (exit ${migrateExitCode}) — cannot smoke-test the client against an unmigrated database`,
+      );
     }
   }, 300000);
 
@@ -128,8 +140,10 @@ describe.runIf(dockerAvailable)("Control Prisma client — real write/read and n
           outcome.volumesRequiringManualInspection.map((v) => `${v.name} (${v.reason})`).join("; "),
       );
     }
-    if (remainingLabeled.length > 0) problems.push(`volumes still labelled for this project after cleanup: ${remainingLabeled.join(", ")}`);
-    if (destroyedPreexisting.length > 0) problems.push(`pre-existing volumes no longer present (MUST NOT happen): ${destroyedPreexisting.join(", ")}`);
+    if (remainingLabeled.length > 0)
+      problems.push(`volumes still labelled for this project after cleanup: ${remainingLabeled.join(", ")}`);
+    if (destroyedPreexisting.length > 0)
+      problems.push(`pre-existing volumes no longer present (MUST NOT happen): ${destroyedPreexisting.join(", ")}`);
 
     if (problems.length > 0) {
       throw new Error(`Cleanup did not complete correctly:\n- ${problems.join("\n- ")}`);
@@ -144,7 +158,10 @@ describe.runIf(dockerAvailable)("Control Prisma client — real write/read and n
   });
 
   it("writes and reads back a real row (and a relation) through the generated client + adapter-pg", async () => {
-    const result = await composeRun(project, "migrate-control", composeEnv, { command: GENERATE_AND_RUN("write-read"), timeoutMs: 120000 });
+    const result = await composeRun(project, "migrate-control", composeEnv, {
+      command: GENERATE_AND_RUN("write-read"),
+      timeoutMs: 120000,
+    });
     expect(result.exitCode, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`).toBe(0);
     const smoke = parseSmokeResult(result.stdout);
     expect(smoke.ok, JSON.stringify(smoke)).toBe(true);
@@ -152,7 +169,10 @@ describe.runIf(dockerAvailable)("Control Prisma client — real write/read and n
   }, 120000);
 
   it("rejects a foreign-key violation with Prisma's own P2003 error code (not merely any failure)", async () => {
-    const result = await composeRun(project, "migrate-control", composeEnv, { command: GENERATE_AND_RUN("fk-violation"), timeoutMs: 120000 });
+    const result = await composeRun(project, "migrate-control", composeEnv, {
+      command: GENERATE_AND_RUN("fk-violation"),
+      timeoutMs: 120000,
+    });
     expect(result.exitCode, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`).toBe(0);
     const smoke = parseSmokeResult(result.stdout);
     expect(smoke.ok, JSON.stringify(smoke)).toBe(true);
@@ -177,7 +197,10 @@ describe.runIf(dockerAvailable)("Control Prisma client — real write/read and n
     });
     expect(redeploy.exitCode, redeploy.stderr).toBe(0);
 
-    const result = await composeRun(project, "migrate-control", composeEnv, { command: GENERATE_AND_RUN("read-marker"), timeoutMs: 120000 });
+    const result = await composeRun(project, "migrate-control", composeEnv, {
+      command: GENERATE_AND_RUN("read-marker"),
+      timeoutMs: 120000,
+    });
     expect(result.exitCode, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`).toBe(0);
     const smoke = parseSmokeResult(result.stdout);
     expect(smoke.ok, JSON.stringify(smoke)).toBe(true);
@@ -190,16 +213,28 @@ describe.runIf(dockerAvailable)("Control Prisma client — real write/read and n
       const check = await composeExec(
         project,
         "postgres",
-        ["psql", "-U", POSTGRES_USER, "-d", PROJECT_TEST_DB_NAME, "-tAc", `SELECT to_regclass('public.${table}') IS NULL;`],
+        [
+          "psql",
+          "-U",
+          POSTGRES_USER,
+          "-d",
+          PROJECT_TEST_DB_NAME,
+          "-tAc",
+          `SELECT to_regclass('public.${table}') IS NULL;`,
+        ],
         { env: composeEnv },
       );
-      expect(check.stdout.trim(), `Control table "${table}" leaked into the project database — stderr: ${check.stderr}`).toBe("t");
+      expect(
+        check.stdout.trim(),
+        `Control table "${table}" leaked into the project database — stderr: ${check.stderr}`,
+      ).toBe("t");
     }
   });
 });
 
-describe.skipIf(dockerAvailable)("Control Prisma client — real write/read and negative evidence (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("Control Prisma client — real write/read and negative evidence (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

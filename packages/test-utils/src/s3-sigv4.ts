@@ -115,14 +115,18 @@ export function signS3Request(
  * server-specific convenience) so the round-trip does not depend on
  * auto-vivification behavior that is not part of the S3 API contract.
  */
-export async function createBucket(target: Pick<S3ObjectTarget, "endpoint" | "bucket" | "region">, credentials: S3Credentials): Promise<Response> {
+export async function createBucket(
+  target: Pick<S3ObjectTarget, "endpoint" | "bucket" | "region">,
+  credentials: S3Credentials,
+): Promise<Response> {
   const { url, headers } = signS3Request("PUT", { ...target, key: "" }, credentials);
   return fetch(url, { method: "PUT", headers });
 }
 
 export async function putS3Object(target: S3ObjectTarget, credentials: S3Credentials, body: Buffer): Promise<Response> {
   const { url, headers } = signS3Request("PUT", target, credentials, body);
-  return fetch(url, { method: "PUT", headers, body });
+  // An owned ArrayBuffer-backed view satisfies both Node and browser fetch BodyInit types.
+  return fetch(url, { method: "PUT", headers, body: Uint8Array.from(body) });
 }
 
 export async function getS3Object(target: S3ObjectTarget, credentials: S3Credentials): Promise<Response> {

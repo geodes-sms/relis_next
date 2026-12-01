@@ -121,7 +121,11 @@ export async function composeUp(
   const args = composeArgs(project, ["up", "-d"]);
   if (options.build) args.push("--build");
   args.push(...services);
-  return runToCompletion("docker", args, { cwd: project.cwd, env: withEnv(env), timeoutMs: options.timeoutMs ?? 300000 });
+  return runToCompletion("docker", args, {
+    cwd: project.cwd,
+    env: withEnv(env),
+    timeoutMs: options.timeoutMs ?? 300000,
+  });
 }
 
 /**
@@ -139,9 +143,16 @@ export async function composeUp(
  * overrides on top of this process's own inherited environment, exactly
  * as before this parameter existed.
  */
-export async function composeDown(project: ComposeProject, options: { timeoutMs?: number; env?: ComposeEnv } = {}): Promise<SpawnResult> {
+export async function composeDown(
+  project: ComposeProject,
+  options: { timeoutMs?: number; env?: ComposeEnv } = {},
+): Promise<SpawnResult> {
   const args = composeArgs(project, ["down", "--volumes", "--remove-orphans"]);
-  return runToCompletion("docker", args, { cwd: project.cwd, env: withEnv(options.env ?? {}), timeoutMs: options.timeoutMs ?? 120000 });
+  return runToCompletion("docker", args, {
+    cwd: project.cwd,
+    env: withEnv(options.env ?? {}),
+    timeoutMs: options.timeoutMs ?? 120000,
+  });
 }
 
 /**
@@ -158,7 +169,10 @@ export async function composeDown(project: ComposeProject, options: { timeoutMs?
  * function's own doc comment for why this must be the SAME environment
  * used to resolve the Compose configuration being torn down.
  */
-export async function cleanupComposeProject(project: ComposeProject, options: { timeoutMs?: number; env?: ComposeEnv } = {}): Promise<void> {
+export async function cleanupComposeProject(
+  project: ComposeProject,
+  options: { timeoutMs?: number; env?: ComposeEnv } = {},
+): Promise<void> {
   const result = await composeDown(project, options);
   if (result.exitCode !== 0) {
     throw new Error(
@@ -301,7 +315,9 @@ export async function composePort(
   });
   const match = /:(\d+)\s*$/.exec(result.stdout.trim());
   if (!match) {
-    throw new Error(`Could not determine the published port for ${service}:${containerPort}.\nstdout=${result.stdout}\nstderr=${result.stderr}`);
+    throw new Error(
+      `Could not determine the published port for ${service}:${containerPort}.\nstdout=${result.stdout}\nstderr=${result.stderr}`,
+    );
   }
   return Number(match[1]);
 }
@@ -356,12 +372,18 @@ export async function getContainerId(
  * `docker compose`/`composeArgs` at all), so it has no Compose
  * configuration left to resolve and needs no environment of its own.
  */
-export async function getContainerStatus(project: ComposeProject, service: string, options: { env?: ComposeEnv } = {}): Promise<string> {
+export async function getContainerStatus(
+  project: ComposeProject,
+  service: string,
+  options: { env?: ComposeEnv } = {},
+): Promise<string> {
   const containerId = await getContainerId(project, service, options);
   if (!containerId) {
     throw new Error(`No container found for service "${service}" in project ${project.projectName}`);
   }
-  const inspect = await runToCompletion("docker", ["inspect", containerId, "--format", "{{.State.Status}}"], { timeoutMs: 15000 });
+  const inspect = await runToCompletion("docker", ["inspect", containerId, "--format", "{{.State.Status}}"], {
+    timeoutMs: 15000,
+  });
   return inspect.stdout.trim();
 }
 
@@ -406,7 +428,9 @@ export async function waitForExitCode(
     }
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
   }
-  throw new Error(`Timed out after ${effectiveTimeoutMs}ms waiting for service "${service}" to exit in project ${project.projectName}`);
+  throw new Error(
+    `Timed out after ${effectiveTimeoutMs}ms waiting for service "${service}" to exit in project ${project.projectName}`,
+  );
 }
 
 /**
@@ -428,7 +452,9 @@ export async function waitForHttpOk(url: string, timeoutMs = 60000): Promise<voi
       await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
     }
   }
-  throw new Error(`Timed out after ${timeoutMs}ms waiting for ${url} to accept connections. Last error: ${String(lastError)}`);
+  throw new Error(
+    `Timed out after ${timeoutMs}ms waiting for ${url} to accept connections. Last error: ${String(lastError)}`,
+  );
 }
 
 /**
@@ -538,7 +564,9 @@ export async function waitForHealthy(
     }
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
   }
-  throw new Error(`Timed out after ${effectiveTimeoutMs}ms waiting for service "${service}" to become healthy in project ${project.projectName}`);
+  throw new Error(
+    `Timed out after ${effectiveTimeoutMs}ms waiting for service "${service}" to become healthy in project ${project.projectName}`,
+  );
 }
 
 /**
@@ -586,7 +614,11 @@ export async function composeDownKeepVolumes(
   options: { timeoutMs?: number; env?: ComposeEnv } = {},
 ): Promise<SpawnResult> {
   const args = composeArgs(project, ["down", "--remove-orphans"]);
-  return runToCompletion("docker", args, { cwd: project.cwd, env: withEnv(options.env ?? {}), timeoutMs: options.timeoutMs ?? 120000 });
+  return runToCompletion("docker", args, {
+    cwd: project.cwd,
+    env: withEnv(options.env ?? {}),
+    timeoutMs: options.timeoutMs ?? 120000,
+  });
 }
 
 /** Container ids for `service` (including exited ones), newest first — empty when the service has no container at all. */
@@ -595,7 +627,10 @@ export async function listContainerIds(project: ComposeProject, service: string)
     cwd: project.cwd,
     timeoutMs: 15000,
   });
-  return result.stdout.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+  return result.stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
 }
 
 /** Every Docker volume name currently on the daemon — used to prove a scoped reset left unrelated volumes untouched. */
@@ -604,7 +639,10 @@ export async function listAllVolumeNames(): Promise<string[]> {
   if (result.exitCode !== 0) {
     throw new Error(`docker volume ls failed (exit ${result.exitCode}):\n${result.stderr}`);
   }
-  return result.stdout.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+  return result.stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
 }
 
 /**
@@ -622,7 +660,10 @@ export async function listVolumeNamesByComposeProject(project: ComposeProject): 
   if (result.exitCode !== 0) {
     throw new Error(`docker volume ls (project filter) failed (exit ${result.exitCode}):\n${result.stderr}`);
   }
-  return result.stdout.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+  return result.stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
 }
 
 export interface VolumeOwnership {
@@ -666,7 +707,9 @@ export function isVolumeNotFoundError(stderr: string): boolean {
  * deleted.
  */
 export async function inspectVolume(name: string): Promise<VolumeOwnership | undefined> {
-  const result = await runToCompletion("docker", ["volume", "inspect", name, "--format", "{{json .}}"], { timeoutMs: 30000 });
+  const result = await runToCompletion("docker", ["volume", "inspect", name, "--format", "{{json .}}"], {
+    timeoutMs: 30000,
+  });
   if (result.exitCode !== 0) {
     if (isVolumeNotFoundError(result.stderr)) return undefined;
     throw new Error(
@@ -779,7 +822,11 @@ export function checkVolumeOwnershipForDeletion(
   }
   const { ownership } = inspection;
   if (context.baselineVolumeNames.includes(name)) {
-    return { name, ok: false, reason: "already existed on the daemon before this run started — it is a pre-existing resource" };
+    return {
+      name,
+      ok: false,
+      reason: "already existed on the daemon before this run started — it is a pre-existing resource",
+    };
   }
   if (ownership.composeProject !== context.expectedProjectName) {
     return {
@@ -815,11 +862,20 @@ export interface OwnershipGateResult {
  * list is itself refused — there is nothing to establish ownership of,
  * which must never be read as "nothing to check, proceed."
  */
-export function evaluateOwnershipGate(records: readonly OwnedVolumeRecord[], context: VolumeOwnershipContext): OwnershipGateResult {
+export function evaluateOwnershipGate(
+  records: readonly OwnedVolumeRecord[],
+  context: VolumeOwnershipContext,
+): OwnershipGateResult {
   if (records.length === 0) {
     return {
       ok: false,
-      checks: [{ name: "(none)", ok: false, reason: "no volume was identified for this project — ownership cannot be established" }],
+      checks: [
+        {
+          name: "(none)",
+          ok: false,
+          reason: "no volume was identified for this project — ownership cannot be established",
+        },
+      ],
     };
   }
   const checks = records.map((record) => checkVolumeOwnershipForDeletion(record.name, record.inspection, context));
@@ -876,8 +932,13 @@ export interface VolumeDiscoverySources {
  * every other volume's real status is still reported — never silently
  * dropped, and never confused with a confirmed `"absent"`.
  */
-export async function discoverVolumesRequiringInspection(sources: VolumeDiscoverySources): Promise<OwnedVolumeRecord[]> {
-  const [configuredNames, labeledNames] = await Promise.all([sources.resolveConfiguredVolumeNames(), sources.listLabeledVolumeNames()]);
+export async function discoverVolumesRequiringInspection(
+  sources: VolumeDiscoverySources,
+): Promise<OwnedVolumeRecord[]> {
+  const [configuredNames, labeledNames] = await Promise.all([
+    sources.resolveConfiguredVolumeNames(),
+    sources.listLabeledVolumeNames(),
+  ]);
   const unionNames = Array.from(new Set([...configuredNames, ...labeledNames]));
   return Promise.all(
     unionNames.map(async (name): Promise<OwnedVolumeRecord> => {
@@ -919,7 +980,9 @@ export function checkProvisioningSafety(
 ): ProvisioningSafetyCheck {
   const problems: string[] = [];
   if (resolved.externalVolumes.length > 0) {
-    problems.push(`volume key(s) declared external:true: ${resolved.externalVolumes.join(", ")} — refusing a pre-existing resource`);
+    problems.push(
+      `volume key(s) declared external:true: ${resolved.externalVolumes.join(", ")} — refusing a pre-existing resource`,
+    );
   }
   for (const [key, name] of Object.entries(resolved.volumeNames)) {
     if (!name.startsWith(`${resolved.projectName}_`) && !name.startsWith(`${resolved.projectName}-`)) {
@@ -933,10 +996,15 @@ export function checkProvisioningSafety(
 }
 
 /** `checkProvisioningSafety`, but throws — stopping short of provisioning anything — when the check fails. */
-export function assertProvisioningSafety(resolved: ResolvedComposePersistence, baselineVolumeNames: readonly string[]): void {
+export function assertProvisioningSafety(
+  resolved: ResolvedComposePersistence,
+  baselineVolumeNames: readonly string[],
+): void {
   const check = checkProvisioningSafety(resolved, baselineVolumeNames);
   if (!check.ok) {
-    throw new Error(`Refusing to provision disposable project "${resolved.projectName}":\n- ${check.problems.join("\n- ")}`);
+    throw new Error(
+      `Refusing to provision disposable project "${resolved.projectName}":\n- ${check.problems.join("\n- ")}`,
+    );
   }
 }
 
@@ -1015,7 +1083,9 @@ export interface DisposableCleanupOutcome {
  * safe to use for partial setup (e.g. a target whose containers never
  * actually started).
  */
-export async function cleanupDisposableTargets(targets: DisposableCleanupTarget[]): Promise<DisposableCleanupOutcome[]> {
+export async function cleanupDisposableTargets(
+  targets: DisposableCleanupTarget[],
+): Promise<DisposableCleanupOutcome[]> {
   return Promise.all(
     targets.map(async (target): Promise<DisposableCleanupOutcome> => {
       try {
@@ -1033,7 +1103,9 @@ export async function cleanupDisposableTargets(targets: DisposableCleanupTarget[
         }
 
         await target.removeContainersAndVolumes();
-        const volumesDeleted = records.filter((record) => record.inspection.status === "exists").map((record) => record.name);
+        const volumesDeleted = records
+          .filter((record) => record.inspection.status === "exists")
+          .map((record) => record.name);
         return { label: target.label, volumesDeleted, volumesRequiringManualInspection: [] };
       } catch (error) {
         return { label: target.label, volumesDeleted: [], volumesRequiringManualInspection: [], error: String(error) };
@@ -1140,7 +1212,10 @@ export interface ResolvedComposePersistence {
  *
  * Requires the `docker compose` CLI but NOT a running daemon.
  */
-export async function resolveComposePersistence(project: ComposeProject, env: ComposeEnv): Promise<ResolvedComposePersistence> {
+export async function resolveComposePersistence(
+  project: ComposeProject,
+  env: ComposeEnv,
+): Promise<ResolvedComposePersistence> {
   const args = composeArgs(project, ["config", "--format", "json"]);
   const result = await runToCompletion("docker", args, { cwd: project.cwd, env: withEnv(env), timeoutMs: 60000 });
   if (result.exitCode !== 0) {
@@ -1214,7 +1289,10 @@ export interface ResolvedComposePort {
  * matching RUNTIME half (the actual bindings an already-running container
  * was created with).
  */
-export async function resolveComposePublishedPorts(project: ComposeProject, env: ComposeEnv): Promise<Record<string, ResolvedComposePort[]>> {
+export async function resolveComposePublishedPorts(
+  project: ComposeProject,
+  env: ComposeEnv,
+): Promise<Record<string, ResolvedComposePort[]>> {
   const args = composeArgs(project, ["config", "--format", "json"]);
   const result = await runToCompletion("docker", args, { cwd: project.cwd, env: withEnv(env), timeoutMs: 60000 });
   if (result.exitCode !== 0) {
@@ -1222,7 +1300,10 @@ export async function resolveComposePublishedPorts(project: ComposeProject, env:
   }
 
   const parsed = JSON.parse(result.stdout) as {
-    services?: Record<string, { ports?: { target?: number; published?: string; host_ip?: string; protocol?: string }[] }>;
+    services?: Record<
+      string,
+      { ports?: { target?: number; published?: string; host_ip?: string; protocol?: string }[] }
+    >;
   };
 
   const out: Record<string, ResolvedComposePort[]> = {};
@@ -1263,22 +1344,34 @@ export interface ContainerPortBinding {
  * Works on an already-exited container too (uses `getContainerId`'s own
  * `-a` lookup) — required for the one-shot migration services.
  */
-export async function getContainerHostPortBindings(project: ComposeProject, service: string): Promise<Record<string, ContainerPortBinding[] | null>> {
+export async function getContainerHostPortBindings(
+  project: ComposeProject,
+  service: string,
+): Promise<Record<string, ContainerPortBinding[] | null>> {
   const containerId = await getContainerId(project, service);
   if (!containerId) {
     throw new Error(`No container found for service "${service}" in project ${project.projectName}`);
   }
-  const inspect = await runToCompletion("docker", ["inspect", containerId, "--format", "{{json .HostConfig.PortBindings}}"], {
-    timeoutMs: 15000,
-  });
+  const inspect = await runToCompletion(
+    "docker",
+    ["inspect", containerId, "--format", "{{json .HostConfig.PortBindings}}"],
+    {
+      timeoutMs: 15000,
+    },
+  );
   if (inspect.exitCode !== 0) {
     throw new Error(`docker inspect "${containerId}" failed (exit ${inspect.exitCode}):\n${inspect.stderr}`);
   }
-  const raw = JSON.parse(inspect.stdout.trim() || "null") as Record<string, { HostIp: string; HostPort: string }[] | null> | null;
+  const raw = JSON.parse(inspect.stdout.trim() || "null") as Record<
+    string,
+    { HostIp: string; HostPort: string }[] | null
+  > | null;
   if (!raw) return {};
   const result: Record<string, ContainerPortBinding[] | null> = {};
   for (const [portKey, bindings] of Object.entries(raw)) {
-    result[portKey] = bindings ? bindings.map((binding) => ({ hostIp: binding.HostIp, hostPort: binding.HostPort })) : null;
+    result[portKey] = bindings
+      ? bindings.map((binding) => ({ hostIp: binding.HostIp, hostPort: binding.HostPort }))
+      : null;
   }
   return result;
 }
@@ -1311,7 +1404,10 @@ export function isLoopbackOnlyHostIp(hostIp: string | undefined): boolean {
  * this function only rejects a genuinely unsafe PUBLISHED binding, never
  * the absence of one.
  */
-export function assertLoopbackOnlyBindings(bindings: Record<string, ContainerPortBinding[] | null>, context: string): void {
+export function assertLoopbackOnlyBindings(
+  bindings: Record<string, ContainerPortBinding[] | null>,
+  context: string,
+): void {
   for (const [portKey, list] of Object.entries(bindings)) {
     if (!list) continue;
     for (const binding of list) {

@@ -121,5 +121,8 @@ async function main(): Promise<void> {
 }
 
 if (isMainModule()) {
-  main();
+  main().catch(() => {
+    console.error("Database migration failed; inspect the preceding safe diagnostics.");
+    process.exitCode = 1;
+  });
 }

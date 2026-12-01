@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import {
   type ComposeProject,
+  createDeferred,
   cleanupComposeProject,
   composeUp,
   getFreePort,
@@ -49,11 +50,8 @@ import {
 // scoped to exactly this project, reporting (not swallowing) a cleanup
 // failure.
 //
-// Requires BOTH a reachable Docker daemon AND Playwright's Chromium
-// browser actually installed (`pnpm exec playwright install chromium`
-// — NOT run as part of implementing this file; see playwright.config.ts
-// and the final report for this sub-issue: installing browser binaries
-// is system-level software requiring separate authorization). The
+// Requires a reachable Docker daemon and Playwright's Chromium browser.
+// Installing repository test browsers is authorized verification. The
 // Docker-dependent group below is explicitly skipped, with a reported
 // reason, when the daemon is unavailable; a missing browser is not
 // separately detected here — if it's absent, Playwright's own test
@@ -117,7 +115,11 @@ test.describe("web health check through the proxy (real browser)", () => {
     if (up.exitCode !== 0) {
       throw new Error(`docker compose up failed (exit ${up.exitCode}):\n${up.stdout}\n${up.stderr}`);
     }
-    await Promise.all([waitForHealthy(project, "api"), waitForHealthy(project, "web"), waitForHealthy(project, "nginx")]);
+    await Promise.all([
+      waitForHealthy(project, "api"),
+      waitForHealthy(project, "web"),
+      waitForHealthy(project, "nginx"),
+    ]);
   });
 
   test.afterAll(async () => {
@@ -162,9 +164,87 @@ test.describe("web health check through the proxy (real browser)", () => {
     expect(healthBody.status).toBe("ok");
 
     // The corresponding successful UI state: apps/web/src/app/page.tsx
-    // renders "API connectée ✓" only once checkApi()'s fetch resolves
+    // renders "API connected" only once checkApi()'s fetch resolves
     // with {status: "ok"}. Asserting on the real rendered DOM the
     // application produced, not a value this test computed itself.
-    await expect(page.getByText("API connectée")).toBeVisible();
+    await expect(page.getByText("API connected")).toBeVisible();
+  });
+
+  test("shows connection failure, then loading and success when the user retries", async ({ page }) => {
+    const healthUrl = `http://localhost:${nginxPort}/api/health`;
+    let retryAllowed = false;
+    const retryGate = createDeferred<void>();
+    await page.route(healthUrl, async (route) => {
+      if (!retryAllowed) return route.abort();
+      await retryGate.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto(`http://localhost:${nginxPort}/`);
+      await expect(page.getByText("API unavailable")).toBeVisible();
+      retryAllowed = true;
+      await page.getByRole("button", { name: "Retry" }).click();
+      await expect(page.getByText("Connecting to the API…")).toBeVisible();
+      retryGate.resolve();
+      await expect(page.getByText("API connected")).toBeVisible();
+    } finally {
+      retryGate.resolve();
+    }
+  });
+
+  test("uses English and light by default even with a dark OS preference, then saves a keyboard theme choice", async ({
+    page,
+    context,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`http://localhost:${nginxPort}/`);
+    await expect(page).toHaveTitle("ReLiS");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { name: "Welcome to ReLiS" })).toBeVisible();
+    await expect(page.getByText("API connected", { exact: true })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await page.screenshot({ path: path.join(repoRoot, "artifacts/quality/theme-light.png"), fullPage: true });
+
+    const toggle = page.getByRole("button", { name: "Dark theme" });
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 10, 10)");
+    expect((await context.cookies()).find((cookie) => cookie.name === "relis-theme")?.value).toBe("dark");
+    await page.screenshot({ path: path.join(repoRoot, "artifacts/quality/theme-dark.png"), fullPage: true });
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await toggle.click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("ignores invalid theme cookies and keeps the controls usable at narrow widths", async ({ page, context }) => {
+    await context.addCookies([{ name: "relis-theme", value: "system", url: `http://localhost:${nginxPort}/` }]);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`http://localhost:${nginxPort}/`);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.getByRole("button", { name: "Dark theme" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test("renders the saved dark theme on the server before browser JavaScript runs", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      await context.addCookies([{ name: "relis-theme", value: "dark", url: `http://localhost:${nginxPort}/` }]);
+      const page = await context.newPage();
+      await page.goto(`http://localhost:${nginxPort}/`);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 10, 10)");
+      await expect(page.getByRole("button", { name: "Dark theme" })).toHaveAttribute("aria-pressed", "true");
+    } finally {
+      await context.close();
+    }
   });
 });

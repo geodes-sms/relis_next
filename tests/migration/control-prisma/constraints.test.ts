@@ -62,7 +62,6 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[migration/control-prisma/constraints.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is " +
       "reachable) in this environment. Real constraint evidence was NOT produced by this run; this is a reported " +
@@ -79,7 +78,11 @@ const PROJECT_TEST_DB_NAME = "relis_project_constraints_test";
 const EPHEMERAL_PORTS = { NGINX_HTTP_PORT: "0", MAILHOG_UI_PORT: "0", SEAWEEDFS_S3_PORT: "0" };
 
 describe.runIf(dockerAvailable)("Control schema — real PostgreSQL constraint evidence", () => {
-  const project: ComposeProject = { projectName: uniqueProjectName("relis-control-constraints"), composeFile, cwd: repoRoot };
+  const project: ComposeProject = {
+    projectName: uniqueProjectName("relis-control-constraints"),
+    composeFile,
+    cwd: repoRoot,
+  };
   const composeEnv = { POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, PROJECT_TEST_DB_NAME, ...EPHEMERAL_PORTS };
 
   let baselineVolumeNames: string[] = [];
@@ -92,9 +95,14 @@ describe.runIf(dockerAvailable)("Control schema — real PostgreSQL constraint e
     // of the ones this suite actually provisioned PostgreSQL with. See
     // composeRun's doc comment in @relis/test-utils for the full
     // interpolation-vs-container-override distinction.
-    return composeExec(project, "postgres", ["psql", "-v", "ON_ERROR_STOP=1", "-U", POSTGRES_USER, "-d", POSTGRES_DB, "-c", sql], {
-      env: composeEnv,
-    });
+    return composeExec(
+      project,
+      "postgres",
+      ["psql", "-v", "ON_ERROR_STOP=1", "-U", POSTGRES_USER, "-d", POSTGRES_DB, "-c", sql],
+      {
+        env: composeEnv,
+      },
+    );
   }
 
   beforeAll(async () => {
@@ -102,14 +110,19 @@ describe.runIf(dockerAvailable)("Control schema — real PostgreSQL constraint e
     resolved = await resolveComposePersistence(project, composeEnv);
     assertProvisioningSafety(resolved, baselineVolumeNames);
 
-    const up = await composeUp(project, composeEnv, ["postgres", "migrate-control"], { build: true, timeoutMs: 300000 });
+    const up = await composeUp(project, composeEnv, ["postgres", "migrate-control"], {
+      build: true,
+      timeoutMs: 300000,
+    });
     if (up.exitCode !== 0) {
       throw new Error(`docker compose up failed (exit ${up.exitCode}):\n${up.stdout}\n${up.stderr}`);
     }
     await waitForHealthy(project, "postgres", { env: composeEnv });
     const migrateExitCode = await waitForExitCode(project, "migrate-control", { env: composeEnv });
     if (migrateExitCode !== 0) {
-      throw new Error(`migrate-control did not exit 0 (exit ${migrateExitCode}) — cannot test constraints against an unmigrated database`);
+      throw new Error(
+        `migrate-control did not exit 0 (exit ${migrateExitCode}) — cannot test constraints against an unmigrated database`,
+      );
     }
 
     const createBaseUser = await psql(
@@ -136,8 +149,10 @@ describe.runIf(dockerAvailable)("Control schema — real PostgreSQL constraint e
           outcome.volumesRequiringManualInspection.map((v) => `${v.name} (${v.reason})`).join("; "),
       );
     }
-    if (remainingLabeled.length > 0) problems.push(`volumes still labelled for this project after cleanup: ${remainingLabeled.join(", ")}`);
-    if (destroyedPreexisting.length > 0) problems.push(`pre-existing volumes no longer present (MUST NOT happen): ${destroyedPreexisting.join(", ")}`);
+    if (remainingLabeled.length > 0)
+      problems.push(`volumes still labelled for this project after cleanup: ${remainingLabeled.join(", ")}`);
+    if (destroyedPreexisting.length > 0)
+      problems.push(`pre-existing volumes no longer present (MUST NOT happen): ${destroyedPreexisting.join(", ")}`);
 
     if (problems.length > 0) {
       throw new Error(`Cleanup did not complete correctly:\n- ${problems.join("\n- ")}`);
@@ -184,7 +199,9 @@ describe.runIf(dockerAvailable)("Control schema — real PostgreSQL constraint e
       `INSERT INTO "memberships" ("id","projectId","userId","role","status","createdAt","updatedAt") VALUES ('m1-dup','proj-membership','member-1','REVIEWER','ACTIVE',now(),now());`,
     );
     expect(conflictingMembership.exitCode).not.toBe(0);
-    expect(conflictingMembership.stderr).toMatch(/duplicate key value violates unique constraint "memberships_active_project_user_key"/);
+    expect(conflictingMembership.stderr).toMatch(
+      /duplicate key value violates unique constraint "memberships_active_project_user_key"/,
+    );
 
     const removeFirst = await psql(`UPDATE "memberships" SET "status" = 'REMOVED' WHERE "id" = 'm1';`);
     expect(removeFirst.exitCode, removeFirst.stderr).toBe(0);
@@ -219,7 +236,9 @@ describe.runIf(dockerAvailable)("Control schema — real PostgreSQL constraint e
       `INSERT INTO "memberships" ("id","projectId","userId","role","status","createdAt","updatedAt") VALUES ('owner-m2','proj-owner','owner-b','PROJECT_OWNER','ACTIVE',now(),now());`,
     );
     expect(secondOwner.exitCode).not.toBe(0);
-    expect(secondOwner.stderr).toMatch(/duplicate key value violates unique constraint "memberships_single_owner_per_project_key"/);
+    expect(secondOwner.stderr).toMatch(
+      /duplicate key value violates unique constraint "memberships_single_owner_per_project_key"/,
+    );
   });
 
   it("allows at most one INVITED invitation per (projectId,normalizedEmail), but allows a new one after CANCELLED (invitations_active_project_email_key)", async () => {
@@ -237,7 +256,9 @@ describe.runIf(dockerAvailable)("Control schema — real PostgreSQL constraint e
       `INSERT INTO "invitations" ("id","projectId","normalizedEmail","proposedRole","status","tokenHash","expiresAt","inviterUserId","sentAt") VALUES ('inv-1-dup','proj-invite','invitee@example.test','GUEST','INVITED','hash-1-dup',now() + interval '7 days','base-user',now());`,
     );
     expect(conflictingInvite.exitCode).not.toBe(0);
-    expect(conflictingInvite.stderr).toMatch(/duplicate key value violates unique constraint "invitations_active_project_email_key"/);
+    expect(conflictingInvite.stderr).toMatch(
+      /duplicate key value violates unique constraint "invitations_active_project_email_key"/,
+    );
 
     const cancelFirst = await psql(`UPDATE "invitations" SET "status" = 'CANCELLED' WHERE "id" = 'inv-1';`);
     expect(cancelFirst.exitCode, cancelFirst.stderr).toBe(0);
@@ -279,15 +300,24 @@ describe.runIf(dockerAvailable)("Control schema — real PostgreSQL constraint e
     const sessionGone = await composeExec(
       project,
       "postgres",
-      ["psql", "-U", POSTGRES_USER, "-d", POSTGRES_DB, "-tAc", `SELECT count(*) FROM "sessions" WHERE "id" = 'session-1';`],
+      [
+        "psql",
+        "-U",
+        POSTGRES_USER,
+        "-d",
+        POSTGRES_DB,
+        "-tAc",
+        `SELECT count(*) FROM "sessions" WHERE "id" = 'session-1';`,
+      ],
       { env: composeEnv },
     );
     expect(sessionGone.stdout.trim()).toBe("0");
   });
 });
 
-describe.skipIf(dockerAvailable)("Control schema — real PostgreSQL constraint evidence (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("Control schema — real PostgreSQL constraint evidence (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

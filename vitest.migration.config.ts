@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["tests/migration/**/*.test.ts"],
+    setupFiles: ["tests/setup/integration.ts"],
     testTimeout: 180000,
     hookTimeout: 300000,
     // Each file provisions its own disposable Compose project; keep them

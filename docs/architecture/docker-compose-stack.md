@@ -2,16 +2,16 @@
 
 Implements local sub-issues [02.02 — Define services and shared
 configuration, including the Control DB and per-project test
-databases](../../../context/notion-tasks/sub-issues/02-02.md),
+databases](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-02.md),
 [02.03 — Configure local persistent volumes and exclude them from version
-control](../../../context/notion-tasks/sub-issues/02-03.md),
+control](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-03.md),
 [02.04 — Expose health/readiness through the local proxy and restrict
-database and storage port exposure](../../../context/notion-tasks/sub-issues/02-04.md),
+database and storage port exposure](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-04.md),
 and [02.05 — Document startup, diagnostics, and local access to
 MailHog/Mailpit and job
-observability](../../../context/notion-tasks/sub-issues/02-05.md)
+observability](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-05.md)
 (parent: [02 — Add Docker Compose local
-stack](../../../context/notion-tasks/02-docker-compose.md)).
+stack](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/02-docker-compose.md)).
 Builds directly on [the local-stack inventory](local-stack-inventory.md)
 from the preceding sub-issue — read that document first for the
 application startup contracts this stack reuses unchanged (it does not
@@ -52,7 +52,7 @@ read by any application code) instead of a dedicated compose file — see
 
 ## Prerequisites
 
-Implements local sub-issue [02.05](../../../context/notion-tasks/sub-issues/02-05.md)'s
+Implements local sub-issue [02.05](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-05.md)'s
 "reproducible startup" requirement. What you actually need depends on
 which of the two local-development paths you're using — this repository
 has **two independent** ones (see `README.md` "Docker Compose (local
@@ -299,7 +299,7 @@ how to recreate the stack afterward.
 
 ## Local access quick reference
 
-Implements local sub-issue [02.05](../../../context/notion-tasks/sub-issues/02-05.md).
+Implements local sub-issue [02.05](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-05.md).
 Every row's "Purpose" and "Limitation" is traceable to a specific section
 below (or to "Known limitations") — this table is a map, not a
 replacement for reading those sections before relying on any of this for
@@ -318,7 +318,7 @@ more than a quick lookup.
 
 ## Health and readiness — verified URLs and their actual meaning
 
-Implements local sub-issue [02.04](../../../context/notion-tasks/sub-issues/02-04.md).
+Implements local sub-issue [02.04](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-04.md).
 Every URL below is reached through the proxy only — `apps/api`'s own port
 (`3001`) is never published to the host (see "Host port exposure policy"
 below).
@@ -358,7 +358,7 @@ not merely asserted from the restart command's own exit code.
 
 ## Host port exposure policy
 
-Implements local sub-issue [02.04](../../../context/notion-tasks/sub-issues/02-04.md),
+Implements local sub-issue [02.04](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-04.md),
 building on the service graph above.
 
 - **`api`, `web`, `postgres`, `worker`, `migrate-control`, `migrate-project`
@@ -391,7 +391,7 @@ building on the service graph above.
 
 ## Mail capture
 
-Implements local sub-issue [02.05](../../../context/notion-tasks/sub-issues/02-05.md).
+Implements local sub-issue [02.05](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-05.md).
 MailHog is prescribed by `context/project-structure.md`'s required
 `docker/mailhog/` entry — it is this stack's mail-capture tool, not an
 open MailHog-vs.-Mailpit choice still to be made (the parent task's own
@@ -439,7 +439,7 @@ document already settled it, and `docker-compose.yml` already runs
 
 ## Job observability
 
-Implements local sub-issue [02.05](../../../context/notion-tasks/sub-issues/02-05.md).
+Implements local sub-issue [02.05](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-05.md).
 **No job-observability endpoint of any kind exists in this stack** —
 there is no dashboard, no HTTP status page, and no API to query job
 state. This was verified by inspection, not assumed:
@@ -560,7 +560,7 @@ with this task's "without adding business models" boundary.
 
 Implements local sub-issue [02.03 — Configure local persistent volumes
 and exclude them from version
-control](../../../context/notion-tasks/sub-issues/02-03.md). Everything
+control](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-03.md). Everything
 below describes **local, disposable development data only** — there is no
 production target, no external volume, and no backup or restore
 mechanism anywhere in this stack.
@@ -858,7 +858,7 @@ endpoint through nginx.
 
 ## Diagnostics
 
-Implements local sub-issue [02.05](../../../context/notion-tasks/sub-issues/02-05.md).
+Implements local sub-issue [02.05](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-05.md).
 Actionable steps for the failure scenarios this sub-issue calls out,
 each with a real symptom (several captured from this document's own
 real verification pass — see the completion report) and a scoped fix.
@@ -1199,7 +1199,7 @@ whole proxy/stack.
   for `docker compose run` to keep stdout/stderr separate at all; without
   it they would be merged into one stream.
 - `proxy-health.test.ts` — implements local sub-issue
-  [02.04](../../../context/notion-tasks/sub-issues/02-04.md)'s AC1. Brings
+  [02.04](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-04.md)'s AC1. Brings
   up only `nginx` (which pulls in `web`/`api` via `depends_on`) and
   verifies, against the real stack: `/api/health`/`/api/ready` preserve
   `apps/api`'s existing status codes and bodies through the proxy;
@@ -1215,7 +1215,7 @@ whole proxy/stack.
   "Cleanup robustness" below — even though this suite's own services
   (`nginx`/`web`/`api`) are not expected to create either named volume.
 - `port-exposure.test.ts` — implements local sub-issue
-  [02.04](../../../context/notion-tasks/sub-issues/02-04.md)'s AC2 at three
+  [02.04](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-04.md)'s AC2 at three
   layers: (1) pure, Docker-free unit tests of the loopback-only validation
   logic itself (`isLoopbackOnlyHostIp`/`assertLoopbackOnlyBindings`),
   including the explicit negative cases this sub-issue calls for —

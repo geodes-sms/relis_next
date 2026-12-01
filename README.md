@@ -1,5 +1,9 @@
 # relis_next
-New version of ReLiS 2.0 using Node.js, React, Prisma, Typescript
+New version of ReLiS using Next.js, Hono, TypeScript, PostgreSQL, and Prisma.
+
+Start with [development and quality gates](docs/development.md), the
+[agent instructions](AGENTS.md), and the checked [engineering context](docs/engineering/README.md).
+Canonical migration guidance is maintained in the separate relis_migration repository.
 
 ## Runtime configuration
 
@@ -219,17 +223,11 @@ valid configuration it invokes the real Prisma CLI (already a
 with `migrate deploy --config <target>/prisma.config.ts`, and propagates
 Prisma's own exit code.
 
-**Supported scope, honestly:** neither `prisma/control/schema.prisma` nor
-`prisma/project/schema.prisma` defines a single model — no control-plane
-or project-data domain has been authorized for implementation. This is a
-real, runnable migration command for the (currently empty) schemas that
-exist, not a stand-in for a future business schema. `control` is the
-single global control database; `project` is the schema template applied
-to every per-project database, but this command migrates *one* connection
-string you supply — it does not discover, provision, or loop over
-projects. Per-project provisioning/migration orchestration is a separate,
-unauthorized-here effort (see `context/notion-tasks/16-project-template.md`
-and `17-project-resolver.md`).
+**Current scope (2026-12-01):** the Control schema contains 13 models and a
+versioned initial migration, with typed user/project/membership repositories. The
+Project schema remains model-free. The command migrates one supplied target; it
+does not provision or migrate every project. Per-project provisioning and schema
+compatibility remain separately tracked work.
 
 Prisma 7 reads the connection URL from `prisma.config.ts` (not from
 `url = env(...)` in `schema.prisma`, which Prisma 7 rejects), so each
@@ -366,7 +364,7 @@ Full service graph, address types (internal/host-facing/browser-public),
 database isolation, the complete persistence inventory and lifecycle
 table, exactly what a reset deletes, how to recreate the stack
 afterward, and — importantly — this stack's **known limitations** (no
-queue consumer, no storage/mail application adapter, empty schemas, no
+queue consumer, no storage/mail application adapter, an empty Project schema, no
 seeds or backups) are documented in
 [docs/architecture/docker-compose-stack.md](docs/architecture/docker-compose-stack.md).
 Read that before relying on this stack for anything beyond local
@@ -409,3 +407,10 @@ container checks (the ignore-rule checks need only `git`); see
 [docs/architecture/docker-compose-stack.md](docs/architecture/docker-compose-stack.md)
 for exactly what each does and does not prove.
 
+
+## Product presentation
+
+ReLiS Next uses English for all product text. Research data is preserved in its
+original language. The interface supports light and dark themes; light is the
+first-visit default and an explicit browser choice persists across page loads.
+See [development](docs/development.md) and [test authoring](tests/README.md).

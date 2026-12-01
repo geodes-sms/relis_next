@@ -110,7 +110,7 @@ const BASE_CONTEXT: VolumeOwnershipContext = {
 
 describe("isVolumeNotFoundError — distinguishing genuine absence from a real failure", () => {
   it("matches Docker's own real 'no such volume' response", () => {
-    expect(isVolumeNotFoundError('Error response from daemon: get my-vol: no such volume\n')).toBe(true);
+    expect(isVolumeNotFoundError("Error response from daemon: get my-vol: no such volume\n")).toBe(true);
   });
 
   it("matches case-insensitively", () => {
@@ -119,7 +119,9 @@ describe("isVolumeNotFoundError — distinguishing genuine absence from a real f
 
   it("does NOT match a daemon-unreachable error", () => {
     expect(
-      isVolumeNotFoundError('error during connect: Get "http://127.0.0.1:1/v1.56/volumes/x": dial tcp 127.0.0.1:1: connectex: connection refused'),
+      isVolumeNotFoundError(
+        'error during connect: Get "http://127.0.0.1:1/v1.56/volumes/x": dial tcp 127.0.0.1:1: connectex: connection refused',
+      ),
     ).toBe(false);
   });
 
@@ -139,7 +141,6 @@ describe("isVolumeNotFoundError — distinguishing genuine absence from a real f
 // Docker is unavailable, matching every other real-Docker suite here.
 const dockerAvailable = isDockerAvailableSync();
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/persistence-safety.test.ts] One block SKIPPED: the `docker` CLI is not available (or no daemon " +
       "is reachable). The genuine-absence check against a real daemon was not verified; every other check in this " +
@@ -147,13 +148,16 @@ if (!dockerAvailable) {
   );
 }
 
-describe.runIf(dockerAvailable)("inspectVolume/volumeExists — genuine absence, verified against the real daemon", () => {
-  it("resolves to undefined/false for a volume name guaranteed not to exist, never throwing", async () => {
-    const neverExists = uniqueProjectName("relis-persistence-safety-never-exists");
-    await expect(inspectVolume(neverExists)).resolves.toBeUndefined();
-    await expect(volumeExists(neverExists)).resolves.toBe(false);
-  });
-});
+describe.runIf(dockerAvailable)(
+  "inspectVolume/volumeExists — genuine absence, verified against the real daemon",
+  () => {
+    it("resolves to undefined/false for a volume name guaranteed not to exist, never throwing", async () => {
+      const neverExists = uniqueProjectName("relis-persistence-safety-never-exists");
+      await expect(inspectVolume(neverExists)).resolves.toBeUndefined();
+      await expect(volumeExists(neverExists)).resolves.toBe(false);
+    });
+  },
+);
 
 describe("checkVolumeOwnershipForDeletion — tri-state ownership rejection with controlled fakes", () => {
   it("accepts a volume confirmed to exist, genuinely belonging to the expected project and nothing else", () => {
@@ -192,7 +196,11 @@ describe("checkVolumeOwnershipForDeletion — tri-state ownership rejection with
   });
 
   it("refuses a volume with no Compose project label at all (a missing label)", () => {
-    const result = checkVolumeOwnershipForDeletion("relis-persist-aaaa1111_postgres-data", exists({ composeProject: undefined }), BASE_CONTEXT);
+    const result = checkVolumeOwnershipForDeletion(
+      "relis-persist-aaaa1111_postgres-data",
+      exists({ composeProject: undefined }),
+      BASE_CONTEXT,
+    );
     expect(result.ok).toBe(false);
     expect(result.reason).toContain("(none)");
   });
@@ -398,7 +406,10 @@ describe("checkProvisioningSafety/assertProvisioningSafety — validated BEFORE 
 
   it("rejects a volume name that is not actually scoped to the project (never a name-prefix guess elsewhere in this stack)", () => {
     const resolved = fakeResolvedPersistence({
-      volumeNames: { "postgres-data": "some-completely-unrelated-volume-name", "storage-data": "relis-persist-aaaa1111_storage-data" },
+      volumeNames: {
+        "postgres-data": "some-completely-unrelated-volume-name",
+        "storage-data": "relis-persist-aaaa1111_storage-data",
+      },
     });
     const check = checkProvisioningSafety(resolved, []);
     expect(check.ok).toBe(false);
@@ -410,7 +421,9 @@ describe("checkProvisioningSafety/assertProvisioningSafety — validated BEFORE 
     const check = checkProvisioningSafety(resolved, [resolved.volumeNames["postgres-data"] as string]);
     expect(check.ok).toBe(false);
     expect(check.problems.join("\n")).toMatch(/already exists/i);
-    expect(() => assertProvisioningSafety(resolved, [resolved.volumeNames["postgres-data"] as string])).toThrow(/already exists/i);
+    expect(() => assertProvisioningSafety(resolved, [resolved.volumeNames["postgres-data"] as string])).toThrow(
+      /already exists/i,
+    );
   });
 });
 
@@ -463,14 +476,24 @@ describe("cleanupDisposableTargets — partial setup and per-target ownership re
 
   it("destroys volumes only once EVERY one of them passes the ownership gate", async () => {
     const ownedVolumeName = "relis-good-target_postgres-data";
-    const context: VolumeOwnershipContext = { expectedProjectName: "relis-good-target", baselineVolumeNames: [], externalVolumeKeys: [] };
+    const context: VolumeOwnershipContext = {
+      expectedProjectName: "relis-good-target",
+      baselineVolumeNames: [],
+      externalVolumeKeys: [],
+    };
     const target = fakeTarget({
       label: "relis-good-target",
-      owned: [{ name: ownedVolumeName, inspection: exists({ name: ownedVolumeName, composeProject: "relis-good-target" }) }],
+      owned: [
+        { name: ownedVolumeName, inspection: exists({ name: ownedVolumeName, composeProject: "relis-good-target" }) },
+      ],
       context,
     });
     const [outcome] = await cleanupDisposableTargets([target]);
-    expect(outcome).toEqual({ label: "relis-good-target", volumesDeleted: [ownedVolumeName], volumesRequiringManualInspection: [] });
+    expect(outcome).toEqual({
+      label: "relis-good-target",
+      volumesDeleted: [ownedVolumeName],
+      volumesRequiringManualInspection: [],
+    });
     expect(target.destroyCalls).toBe(1);
     expect(target.keepCalls).toBe(0);
   });
@@ -499,12 +522,20 @@ describe("cleanupDisposableTargets — partial setup and per-target ownership re
       label: "relis-risky-target",
       // Ownership itself looks fine (correct project label) — it is the
       // BASELINE (pre-existing before this run) that must refuse it.
-      owned: [{ name: preExistingName, inspection: exists({ name: preExistingName, composeProject: "relis-risky-target" }) }],
-      context: { expectedProjectName: "relis-risky-target", baselineVolumeNames: [preExistingName], externalVolumeKeys: [] },
+      owned: [
+        { name: preExistingName, inspection: exists({ name: preExistingName, composeProject: "relis-risky-target" }) },
+      ],
+      context: {
+        expectedProjectName: "relis-risky-target",
+        baselineVolumeNames: [preExistingName],
+        externalVolumeKeys: [],
+      },
     });
     const [outcome] = await cleanupDisposableTargets([target]);
     expect(outcome.volumesDeleted).toEqual([]);
-    expect(outcome.volumesRequiringManualInspection).toEqual([{ name: preExistingName, reason: expect.stringMatching(/pre-existing/i) }]);
+    expect(outcome.volumesRequiringManualInspection).toEqual([
+      { name: preExistingName, reason: expect.stringMatching(/pre-existing/i) },
+    ]);
     // The destructive call must never have been made; only the safe,
     // containers-only removal runs.
     expect(target.destroyCalls).toBe(0);
@@ -519,7 +550,9 @@ describe("cleanupDisposableTargets — partial setup and per-target ownership re
     });
     const [outcome] = await cleanupDisposableTargets([target]);
     expect(outcome.volumesDeleted).toEqual([]);
-    expect(outcome.volumesRequiringManualInspection).toEqual([{ name, reason: expect.stringMatching(/could not be inspected/i) }]);
+    expect(outcome.volumesRequiringManualInspection).toEqual([
+      { name, reason: expect.stringMatching(/could not be inspected/i) },
+    ]);
     expect(target.destroyCalls).toBe(0);
     expect(target.keepCalls).toBe(1);
   });
@@ -685,9 +718,17 @@ describe("guarded cleanup for the 02.04 proxy-health/port-exposure call sites �
           // exactly the "mislabeled or relabeled volume" scenario
           // `discoverVolumesRequiringInspection`'s union is meant to
           // still catch, even though label-based discovery alone missed it.
-          return fakeVolumeOwnership({ name: postgresDataName, composeProject: "someone-elses-dev-stack", composeVolumeKey: "postgres-data" });
+          return fakeVolumeOwnership({
+            name: postgresDataName,
+            composeProject: "someone-elses-dev-stack",
+            composeVolumeKey: "postgres-data",
+          });
         }
-        return fakeVolumeOwnership({ name: storageDataName, composeProject: projectName, composeVolumeKey: "storage-data" });
+        return fakeVolumeOwnership({
+          name: storageDataName,
+          composeProject: projectName,
+          composeVolumeKey: "storage-data",
+        });
       },
       context: { expectedProjectName: projectName, baselineVolumeNames: [], externalVolumeKeys: [] },
     });
@@ -713,13 +754,19 @@ describe("guarded cleanup for the 02.04 proxy-health/port-exposure call sites �
       resolveConfiguredVolumeNames: async () => [postgresDataName, storageDataName],
       listLabeledVolumeNames: async () => [postgresDataName, storageDataName],
       inspectVolumeByName: async (name) =>
-        fakeVolumeOwnership({ name, composeProject: projectName, composeVolumeKey: name === postgresDataName ? "postgres-data" : "storage-data" }),
+        fakeVolumeOwnership({
+          name,
+          composeProject: projectName,
+          composeVolumeKey: name === postgresDataName ? "postgres-data" : "storage-data",
+        }),
       context: { expectedProjectName: projectName, baselineVolumeNames: [storageDataName], externalVolumeKeys: [] },
     });
 
     const [outcome] = await cleanupDisposableTargets([target]);
     expect(outcome.volumesDeleted).toEqual([]);
-    expect(outcome.volumesRequiringManualInspection).toEqual([{ name: storageDataName, reason: expect.stringMatching(/pre-existing/i) }]);
+    expect(outcome.volumesRequiringManualInspection).toEqual([
+      { name: storageDataName, reason: expect.stringMatching(/pre-existing/i) },
+    ]);
     expect(target.destroyCalls).toBe(0);
     expect(target.keepCalls).toBe(1);
   });
@@ -736,7 +783,11 @@ describe("guarded cleanup for the 02.04 proxy-health/port-exposure call sites �
         if (name === storageDataName) {
           throw new Error("daemon unreachable while inspecting storage-data");
         }
-        return fakeVolumeOwnership({ name: postgresDataName, composeProject: projectName, composeVolumeKey: "postgres-data" });
+        return fakeVolumeOwnership({
+          name: postgresDataName,
+          composeProject: projectName,
+          composeVolumeKey: "postgres-data",
+        });
       },
       context: { expectedProjectName: projectName, baselineVolumeNames: [], externalVolumeKeys: [] },
     });
@@ -756,19 +807,29 @@ describe("parseS3ErrorBody / isS3ObjectAbsent — a specific S3 'not found', nev
     '<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message></Error>';
   const NO_SUCH_BUCKET_BODY =
     '<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist.</Message></Error>';
-  const ACCESS_DENIED_BODY = '<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message></Error>';
+  const ACCESS_DENIED_BODY =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message></Error>';
 
   it("parses a real NoSuchKey body", () => {
-    expect(parseS3ErrorBody(NO_SUCH_KEY_BODY)).toEqual({ code: "NoSuchKey", message: "The specified key does not exist." });
+    expect(parseS3ErrorBody(NO_SUCH_KEY_BODY)).toEqual({
+      code: "NoSuchKey",
+      message: "The specified key does not exist.",
+    });
   });
 
   it("parses a real NoSuchBucket body", () => {
-    expect(parseS3ErrorBody(NO_SUCH_BUCKET_BODY)).toEqual({ code: "NoSuchBucket", message: "The specified bucket does not exist." });
+    expect(parseS3ErrorBody(NO_SUCH_BUCKET_BODY)).toEqual({
+      code: "NoSuchBucket",
+      message: "The specified bucket does not exist.",
+    });
   });
 
   it("returns undefined fields for a body that isn't a recognizable S3 XML error (never throws)", () => {
     expect(parseS3ErrorBody("")).toEqual({ code: undefined, message: undefined });
-    expect(parseS3ErrorBody("<html><body>502 Bad Gateway</body></html>")).toEqual({ code: undefined, message: undefined });
+    expect(parseS3ErrorBody("<html><body>502 Bad Gateway</body></html>")).toEqual({
+      code: undefined,
+      message: undefined,
+    });
   });
 
   it("accepts ONLY HTTP 404 with NoSuchKey or NoSuchBucket as absence", () => {

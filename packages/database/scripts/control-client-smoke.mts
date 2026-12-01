@@ -40,7 +40,6 @@ function requireConnectionString(): string {
  * so the calling test can find this one line reliably amid any other
  * stdout noise (pnpm's own banner lines, etc.). */
 function report(ok: boolean, mode: string, detail: Record<string, unknown>): void {
-  // eslint-disable-next-line no-console
   console.log(`SMOKE_RESULT:${JSON.stringify({ ok, mode, ...detail })}`);
   process.exitCode = ok ? 0 : 1;
 }
@@ -51,7 +50,12 @@ async function runWriteRead(prisma: PrismaClient): Promise<void> {
   });
 
   const project = await prisma.project.create({
-    data: { id: SMOKE_PROJECT_ID, title: "Client Smoke Project", shortName: "client-smoke-project", createdByUserId: user.id },
+    data: {
+      id: SMOKE_PROJECT_ID,
+      title: "Client Smoke Project",
+      shortName: "client-smoke-project",
+      createdByUserId: user.id,
+    },
   });
 
   await prisma.membership.create({
@@ -64,7 +68,10 @@ async function runWriteRead(prisma: PrismaClient): Promise<void> {
   });
 
   const ownerMembership = reread.memberships.find((m) => m.role === "PROJECT_OWNER");
-  const ok = reread.title === "Client Smoke Project" && ownerMembership?.userId === SMOKE_USER_ID && ownerMembership.status === "ACTIVE";
+  const ok =
+    reread.title === "Client Smoke Project" &&
+    ownerMembership?.userId === SMOKE_USER_ID &&
+    ownerMembership.status === "ACTIVE";
   report(ok, "write-read", { readBackTitle: reread.title, ownerUserId: ownerMembership?.userId ?? null });
 }
 
@@ -86,7 +93,7 @@ async function runFkViolation(prisma: PrismaClient): Promise<void> {
     // PrismaClientKnownRequestError stably exposes a string `.code` (its
     // documented, versioned error-code contract, e.g. "P2003" for a
     // foreign-key constraint failure) — checked directly instead.
-    const code = caught && typeof caught === "object" && "code" in caught ? String((caught as { code: unknown }).code) : null;
+    const code = caught && typeof caught === "object" && "code" in caught ? String(caught.code) : null;
     report(code === "P2003", "fk-violation", {
       errorCode: code,
       errorName: caught instanceof Error ? caught.constructor.name : typeof caught,
@@ -106,7 +113,9 @@ async function runRequiredFieldViolation(prisma: PrismaClient): Promise<void> {
     await prisma.$executeRawUnsafe(
       `INSERT INTO "users" ("id", "createdAt", "updatedAt") VALUES ('required-field-violation-user', now(), now());`,
     );
-    report(false, "required-field-violation", { unexpected: "$executeRawUnsafe succeeded — the NOT NULL constraint did not fire" });
+    report(false, "required-field-violation", {
+      unexpected: "$executeRawUnsafe succeeded — the NOT NULL constraint did not fire",
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const matchesNotNullViolation = /null value in column "username".*violates not-null constraint/is.test(message);

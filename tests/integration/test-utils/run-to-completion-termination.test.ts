@@ -135,7 +135,17 @@ describe(`runToCompletion termination (exercised on process.platform=${process.p
   it("resolves normally (does not time out) for a short-lived process, preserving stdout, stderr, and a non-zero exit code", async () => {
     const result = await runToCompletion(
       "node",
-      [exitWithOutputPath, "--delay-ms", "200", "--stdout", "hello-stdout", "--stderr", "hello-stderr", "--exit-code", "7"],
+      [
+        exitWithOutputPath,
+        "--delay-ms",
+        "200",
+        "--stdout",
+        "hello-stdout",
+        "--stderr",
+        "hello-stderr",
+        "--exit-code",
+        "7",
+      ],
       { timeoutMs: 10000 },
     );
 

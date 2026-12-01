@@ -73,7 +73,6 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[integration/control-prisma/repository-operations.test.ts] SKIPPED: the `docker` CLI is not available (or no " +
       "daemon is reachable) in this environment. Real repository evidence was NOT produced by this run; this is a " +
@@ -102,17 +101,38 @@ describe("Repository interfaces are injectable with a hand-written fake (mocked 
     const users = new Map<string, { id: string; username: string; email: string }>();
     return {
       async createUser(input: CreateUserInput): Promise<CreateUserResult> {
-        if ([...users.values()].some((u) => u.email === input.email)) return { ok: false, error: { type: "duplicate_email" } };
+        if ([...users.values()].some((u) => u.email === input.email))
+          return { ok: false, error: { type: "duplicate_email" } };
         const id = `fake-${users.size + 1}`;
         users.set(id, { id, username: input.username, email: input.email });
         return {
           ok: true,
-          user: { id, username: input.username, email: input.email, emailVerifiedAt: null, status: "ACTIVE", isApplicationAdministrator: false, preferredLocale: null, createdAt: new Date(), updatedAt: new Date() },
+          user: {
+            id,
+            username: input.username,
+            email: input.email,
+            emailVerifiedAt: null,
+            status: "ACTIVE",
+            isApplicationAdministrator: false,
+            preferredLocale: null,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
         };
       },
       async findUserByEmail(email) {
         const found = [...users.values()].find((u) => u.email === email);
-        return found ? { ...found, emailVerifiedAt: null, status: "ACTIVE", isApplicationAdministrator: false, preferredLocale: null, createdAt: new Date(), updatedAt: new Date() } : null;
+        return found
+          ? {
+              ...found,
+              emailVerifiedAt: null,
+              status: "ACTIVE",
+              isApplicationAdministrator: false,
+              preferredLocale: null,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            }
+          : null;
       },
       async findUserByUsername() {
         return null;
@@ -134,7 +154,8 @@ describe("Repository interfaces are injectable with a hand-written fake (mocked 
   it("a fake MembershipRepository can simulate the Owner-protection invariant without any database", async () => {
     const fake: MembershipRepository = {
       async addMember(input: AddMemberInput): Promise<AddMemberResult> {
-        if ((input.role as string) === "PROJECT_OWNER") return { ok: false, error: { type: "owner_role_not_assignable" } };
+        if ((input.role as string) === "PROJECT_OWNER")
+          return { ok: false, error: { type: "owner_role_not_assignable" } };
         return { ok: true, membership: fakeMembership(input.projectId, input.userId, input.role) };
       },
       async removeMember(): Promise<RemoveMemberResult> {
@@ -147,7 +168,12 @@ describe("Repository interfaces are injectable with a hand-written fake (mocked 
         return [];
       },
     };
-    const rejected = await fake.addMember({ projectId: "p1", userId: "u1", role: "PROJECT_OWNER" as never, addedByUserId: "actor" });
+    const rejected = await fake.addMember({
+      projectId: "p1",
+      userId: "u1",
+      role: "PROJECT_OWNER" as never,
+      addedByUserId: "actor",
+    });
     expect(rejected).toEqual({ ok: false, error: { type: "owner_role_not_assignable" } });
   });
 });
@@ -199,35 +225,59 @@ describe.runIf(dockerAvailable)("Control repositories — real PostgreSQL eviden
     resolved = await resolveComposePersistence(project, composeEnv);
     assertProvisioningSafety(resolved, baselineVolumeNames);
 
-    const up = await composeUp(project, composeEnv, ["postgres", "migrate-control"], { build: true, timeoutMs: 300000 });
+    const up = await composeUp(project, composeEnv, ["postgres", "migrate-control"], {
+      build: true,
+      timeoutMs: 300000,
+    });
     if (up.exitCode !== 0) {
       throw new Error(`docker compose up failed (exit ${up.exitCode}):\n${up.stdout}\n${up.stderr}`);
     }
     await waitForHealthy(project, "postgres", { env: composeEnv });
     const migrateExitCode = await waitForExitCode(project, "migrate-control", { env: composeEnv, timeoutMs: 180000 });
     if (migrateExitCode !== 0) {
-      throw new Error(`migrate-control did not exit 0 (exit ${migrateExitCode}) — cannot test repositories against an unmigrated database`);
+      throw new Error(
+        `migrate-control did not exit 0 (exit ${migrateExitCode}) — cannot test repositories against an unmigrated database`,
+      );
     }
 
     // Plant a sentinel row in the SEPARATE project-test database BEFORE
     // any repository operation runs — proves not just "no Control table
     // exists there" but that PRE-EXISTING project data genuinely survives
     // untouched (task's explicit "preservation of sentinel data").
-    const createSentinel = await composeExec(project, "postgres", ["psql", "-U", POSTGRES_USER, "-d", PROJECT_TEST_DB_NAME, "-c", SENTINEL_TABLE_SQL], { env: composeEnv });
+    const createSentinel = await composeExec(
+      project,
+      "postgres",
+      ["psql", "-U", POSTGRES_USER, "-d", PROJECT_TEST_DB_NAME, "-c", SENTINEL_TABLE_SQL],
+      { env: composeEnv },
+    );
     if (createSentinel.exitCode !== 0) throw new Error(`failed to create sentinel table: ${createSentinel.stderr}`);
-    const insertSentinel = await composeExec(project, "postgres", ["psql", "-U", POSTGRES_USER, "-d", PROJECT_TEST_DB_NAME, "-c", SENTINEL_INSERT_SQL], { env: composeEnv });
+    const insertSentinel = await composeExec(
+      project,
+      "postgres",
+      ["psql", "-U", POSTGRES_USER, "-d", PROJECT_TEST_DB_NAME, "-c", SENTINEL_INSERT_SQL],
+      { env: composeEnv },
+    );
     if (insertSentinel.exitCode !== 0) throw new Error(`failed to insert sentinel row: ${insertSentinel.stderr}`);
 
     const result = await composeRun(project, "migrate-control", composeEnv, {
-      command: ["sh", "-c", "pnpm --filter @relis/database run generate:control && pnpm --filter @relis/database run smoke:repositories"],
+      command: [
+        "sh",
+        "-c",
+        "pnpm --filter @relis/database run generate:control && pnpm --filter @relis/database run smoke:repositories",
+      ],
       timeoutMs: 180000,
     });
     if (result.exitCode !== 0) {
-      throw new Error(`repository smoke script failed (exit ${result.exitCode}):\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
+      throw new Error(
+        `repository smoke script failed (exit ${result.exitCode}):\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
+      );
     }
     const line = result.stdout.split("\n").find((l) => l.includes("REPO_SMOKE_RESULT:"));
     if (!line) throw new Error(`No REPO_SMOKE_RESULT line found in stdout:\n${result.stdout}`);
-    const parsed = JSON.parse(line.slice(line.indexOf("REPO_SMOKE_RESULT:") + "REPO_SMOKE_RESULT:".length)) as { ok: boolean; checks: RepoCheck[] };
+    const parsed = JSON.parse(line.slice(line.indexOf("REPO_SMOKE_RESULT:") + "REPO_SMOKE_RESULT:".length)) as {
+      ok: boolean;
+      checks: RepoCheck[];
+    };
     repoChecks = parsed.checks;
   }, 300000);
 
@@ -242,10 +292,15 @@ describe.runIf(dockerAvailable)("Control repositories — real PostgreSQL eviden
     const problems: string[] = [];
     if (outcome.error) problems.push(`cleanup of "${outcome.label}" failed: ${outcome.error}`);
     if (outcome.volumesRequiringManualInspection.length > 0) {
-      problems.push(`volume(s) not deleted — ownership could not be established: ` + outcome.volumesRequiringManualInspection.map((v) => `${v.name} (${v.reason})`).join("; "));
+      problems.push(
+        `volume(s) not deleted — ownership could not be established: ` +
+          outcome.volumesRequiringManualInspection.map((v) => `${v.name} (${v.reason})`).join("; "),
+      );
     }
-    if (remainingLabeled.length > 0) problems.push(`volumes still labelled for this project after cleanup: ${remainingLabeled.join(", ")}`);
-    if (destroyedPreexisting.length > 0) problems.push(`pre-existing volumes no longer present (MUST NOT happen): ${destroyedPreexisting.join(", ")}`);
+    if (remainingLabeled.length > 0)
+      problems.push(`volumes still labelled for this project after cleanup: ${remainingLabeled.join(", ")}`);
+    if (destroyedPreexisting.length > 0)
+      problems.push(`pre-existing volumes no longer present (MUST NOT happen): ${destroyedPreexisting.join(", ")}`);
     if (problems.length > 0) throw new Error(`Cleanup did not complete correctly:\n- ${problems.join("\n- ")}`);
   }, 300000);
 
@@ -259,22 +314,45 @@ describe.runIf(dockerAvailable)("Control repositories — real PostgreSQL eviden
   // --- AC1/AC2: User repository ---
   it("creates a user and rejects duplicate email/username (stable conflict outcomes)", () => {
     expect(checkByName("create-user-success")?.ok, JSON.stringify(checkByName("create-user-success"))).toBe(true);
-    expect(checkByName("create-user-duplicate-email")?.ok, JSON.stringify(checkByName("create-user-duplicate-email"))).toBe(true);
-    expect(checkByName("create-user-duplicate-username")?.ok, JSON.stringify(checkByName("create-user-duplicate-username"))).toBe(true);
+    expect(
+      checkByName("create-user-duplicate-email")?.ok,
+      JSON.stringify(checkByName("create-user-duplicate-email")),
+    ).toBe(true);
+    expect(
+      checkByName("create-user-duplicate-username")?.ok,
+      JSON.stringify(checkByName("create-user-duplicate-username")),
+    ).toBe(true);
     expect(checkByName("find-user-by-email")?.ok, JSON.stringify(checkByName("find-user-by-email"))).toBe(true);
   });
 
   // --- AC1/AC2/AC3: Project + Owner atomic creation ---
   it("creates a Project and its PROJECT_OWNER membership atomically, and rejects duplicate short name/idempotency key/missing creator", () => {
-    expect(checkByName("create-project-with-owner-success")?.ok, JSON.stringify(checkByName("create-project-with-owner-success"))).toBe(true);
-    expect(checkByName("create-project-duplicate-short-name")?.ok, JSON.stringify(checkByName("create-project-duplicate-short-name"))).toBe(true);
-    expect(checkByName("create-project-duplicate-idempotency-key")?.ok, JSON.stringify(checkByName("create-project-duplicate-idempotency-key"))).toBe(true);
-    expect(checkByName("create-project-creator-not-found")?.ok, JSON.stringify(checkByName("create-project-creator-not-found"))).toBe(true);
+    expect(
+      checkByName("create-project-with-owner-success")?.ok,
+      JSON.stringify(checkByName("create-project-with-owner-success")),
+    ).toBe(true);
+    expect(
+      checkByName("create-project-duplicate-short-name")?.ok,
+      JSON.stringify(checkByName("create-project-duplicate-short-name")),
+    ).toBe(true);
+    expect(
+      checkByName("create-project-duplicate-idempotency-key")?.ok,
+      JSON.stringify(checkByName("create-project-duplicate-idempotency-key")),
+    ).toBe(true);
+    expect(
+      checkByName("create-project-creator-not-found")?.ok,
+      JSON.stringify(checkByName("create-project-creator-not-found")),
+    ).toBe(true);
   });
 
   it("activates a project (Project + Owner membership together) and rejects a missing project", () => {
-    expect(checkByName("activate-project-success")?.ok, JSON.stringify(checkByName("activate-project-success"))).toBe(true);
-    expect(checkByName("activate-project-not-found")?.ok, JSON.stringify(checkByName("activate-project-not-found"))).toBe(true);
+    expect(checkByName("activate-project-success")?.ok, JSON.stringify(checkByName("activate-project-success"))).toBe(
+      true,
+    );
+    expect(
+      checkByName("activate-project-not-found")?.ok,
+      JSON.stringify(checkByName("activate-project-not-found")),
+    ).toBe(true);
   });
 
   it("AC3 — rolls back the project's own state update when the paired owner-membership update fails (real transaction rollback, re-read after the call returns)", () => {
@@ -285,22 +363,47 @@ describe.runIf(dockerAvailable)("Control repositories — real PostgreSQL eviden
   // --- Membership repository: Owner-protection invariants ---
   it("adds a member and rejects assigning PROJECT_OWNER / a duplicate active member / missing project or user", () => {
     expect(checkByName("add-member-success")?.ok, JSON.stringify(checkByName("add-member-success"))).toBe(true);
-    expect(checkByName("add-member-owner-role-rejected")?.ok, JSON.stringify(checkByName("add-member-owner-role-rejected"))).toBe(true);
-    expect(checkByName("add-member-duplicate-active")?.ok, JSON.stringify(checkByName("add-member-duplicate-active"))).toBe(true);
-    expect(checkByName("add-member-project-not-found")?.ok, JSON.stringify(checkByName("add-member-project-not-found"))).toBe(true);
-    expect(checkByName("add-member-user-not-found")?.ok, JSON.stringify(checkByName("add-member-user-not-found"))).toBe(true);
+    expect(
+      checkByName("add-member-owner-role-rejected")?.ok,
+      JSON.stringify(checkByName("add-member-owner-role-rejected")),
+    ).toBe(true);
+    expect(
+      checkByName("add-member-duplicate-active")?.ok,
+      JSON.stringify(checkByName("add-member-duplicate-active")),
+    ).toBe(true);
+    expect(
+      checkByName("add-member-project-not-found")?.ok,
+      JSON.stringify(checkByName("add-member-project-not-found")),
+    ).toBe(true);
+    expect(checkByName("add-member-user-not-found")?.ok, JSON.stringify(checkByName("add-member-user-not-found"))).toBe(
+      true,
+    );
   });
 
   it("removes a member, but unconditionally rejects removing the Owner, and rejects a missing membership", () => {
     expect(checkByName("remove-member-success")?.ok, JSON.stringify(checkByName("remove-member-success"))).toBe(true);
-    expect(checkByName("remove-member-cannot-remove-owner")?.ok, JSON.stringify(checkByName("remove-member-cannot-remove-owner"))).toBe(true);
-    expect(checkByName("remove-member-not-found")?.ok, JSON.stringify(checkByName("remove-member-not-found"))).toBe(true);
+    expect(
+      checkByName("remove-member-cannot-remove-owner")?.ok,
+      JSON.stringify(checkByName("remove-member-cannot-remove-owner")),
+    ).toBe(true);
+    expect(checkByName("remove-member-not-found")?.ok, JSON.stringify(checkByName("remove-member-not-found"))).toBe(
+      true,
+    );
   });
 
   it("changes a member's role, but unconditionally rejects changing/assigning the Owner role", () => {
-    expect(checkByName("change-member-role-success")?.ok, JSON.stringify(checkByName("change-member-role-success"))).toBe(true);
-    expect(checkByName("change-member-role-owner-role-rejected")?.ok, JSON.stringify(checkByName("change-member-role-owner-role-rejected"))).toBe(true);
-    expect(checkByName("change-member-role-cannot-change-owner")?.ok, JSON.stringify(checkByName("change-member-role-cannot-change-owner"))).toBe(true);
+    expect(
+      checkByName("change-member-role-success")?.ok,
+      JSON.stringify(checkByName("change-member-role-success")),
+    ).toBe(true);
+    expect(
+      checkByName("change-member-role-owner-role-rejected")?.ok,
+      JSON.stringify(checkByName("change-member-role-owner-role-rejected")),
+    ).toBe(true);
+    expect(
+      checkByName("change-member-role-cannot-change-owner")?.ok,
+      JSON.stringify(checkByName("change-member-role-cannot-change-owner")),
+    ).toBe(true);
   });
 
   it("lists exactly the active members for a project", () => {
@@ -311,22 +414,44 @@ describe.runIf(dockerAvailable)("Control repositories — real PostgreSQL eviden
   it("AC4 — does not create any Control table in the separate project-test database", async () => {
     const controlOnlyTables = ["users", "projects", "memberships"];
     for (const table of controlOnlyTables) {
-      const result = await composeExec(project, "postgres", ["psql", "-U", POSTGRES_USER, "-d", PROJECT_TEST_DB_NAME, "-tAc", `SELECT to_regclass('public.${table}') IS NULL;`], {
-        env: composeEnv,
-      });
-      expect(result.stdout.trim(), `Control table "${table}" leaked into the project database — stderr: ${result.stderr}`).toBe("t");
+      const result = await composeExec(
+        project,
+        "postgres",
+        [
+          "psql",
+          "-U",
+          POSTGRES_USER,
+          "-d",
+          PROJECT_TEST_DB_NAME,
+          "-tAc",
+          `SELECT to_regclass('public.${table}') IS NULL;`,
+        ],
+        {
+          env: composeEnv,
+        },
+      );
+      expect(
+        result.stdout.trim(),
+        `Control table "${table}" leaked into the project database — stderr: ${result.stderr}`,
+      ).toBe("t");
     }
   });
 
   it("AC4 — the project database's pre-existing sentinel row survives untouched", async () => {
-    const result = await composeExec(project, "postgres", ["psql", "-U", POSTGRES_USER, "-d", PROJECT_TEST_DB_NAME, "-tAc", SENTINEL_READ_SQL], { env: composeEnv });
+    const result = await composeExec(
+      project,
+      "postgres",
+      ["psql", "-U", POSTGRES_USER, "-d", PROJECT_TEST_DB_NAME, "-tAc", SENTINEL_READ_SQL],
+      { env: composeEnv },
+    );
     expect(result.exitCode, result.stderr).toBe(0);
     expect(result.stdout.trim()).toBe("untouched-by-control-repositories");
   });
 });
 
-describe.skipIf(dockerAvailable)("Control repositories — real PostgreSQL evidence (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("Control repositories — real PostgreSQL evidence (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

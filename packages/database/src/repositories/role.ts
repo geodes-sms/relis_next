@@ -12,4 +12,10 @@
 // consumer's type-checking surface at all.
 export type ProjectRole = "PROJECT_OWNER" | "PROJECT_MANAGER" | "REVIEWER" | "VALIDATOR" | "GUEST";
 
-export const PROJECT_ROLES = ["PROJECT_OWNER", "PROJECT_MANAGER", "REVIEWER", "VALIDATOR", "GUEST"] as const satisfies readonly ProjectRole[];
+export const PROJECT_ROLES = [
+  "PROJECT_OWNER",
+  "PROJECT_MANAGER",
+  "REVIEWER",
+  "VALIDATOR",
+  "GUEST",
+] as const satisfies readonly ProjectRole[];

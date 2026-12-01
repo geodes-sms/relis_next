@@ -1,0 +1,86 @@
+name: Quality
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Context, lint, types, schemas, and builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify:static
+      - run: pnpm test:unit
+
+  integration:
+    name: Required ${{ matrix.lane }} evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [coverage, migration, e2e]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Require Docker and Compose
+        run: |
+          docker info
+          docker compose version
+      - name: Install test browser
+        if: matrix.lane == 'e2e'
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:${{ matrix.lane }}
+      - name: Preserve coverage evidence
+        if: always() && matrix.lane == 'coverage'
+        uses: actions/upload-artifact@v4
+        with:
+          name: typescript-coverage
+          path: |
+            artifacts/coverage/
+            artifacts/quality/coverage.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Preserve synthetic test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-${{ matrix.lane }}
+          path: |
+            artifacts/quality/
+            test-results/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  required:
+    name: Required baseline quality
+    if: always()
+    needs: [static, integration]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every lane
+        env:
+          STATIC_RESULT: ${{ needs.static.result }}
+          INTEGRATION_RESULT: ${{ needs.integration.result }}
+        run: test "$STATIC_RESULT" = success && test "$INTEGRATION_RESULT" = success

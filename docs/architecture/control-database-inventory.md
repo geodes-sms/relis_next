@@ -1,14 +1,20 @@
 # `@relis/database` inventory — Control DB schema prerequisite
 
+This issue-specific inventory retains its original observations and subsequent
+amendments. For current setup and quality commands, use the
+[development guide](../development.md) and inspect the actual code. Earlier
+statements about empty schemas or missing CI are historical evidence.
+
+
 Local sub-issue: [03.01 — Locate @relis/database in the target
-repository](../../../context/notion-tasks/sub-issues/03-01.md), under parent
-[03 — Create control Prisma schema](../../../context/notion-tasks/03-control-prisma.md).
+repository](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-01.md), under parent
+[03 — Create control Prisma schema](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/03-control-prisma.md).
 
 > **Superseded for schema content by 03.04.** This document records the
 > genuinely **model-free** baseline as it stood for sub-issues 03.01–03.03
 > (zero models, zero migrations in `packages/database/prisma/control/`).
 > [03.04 — Implement versioned Control schema, migrations and generated
-> client](../../../context/notion-tasks/sub-issues/03-04.md) has since
+> client](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-04.md) has since
 > implemented the approved schema, a committed migration, and a generated
 > Control client on top of this same baseline. Everything below about the
 > package/workspace/configuration/Compose integration and existing test
@@ -39,7 +45,7 @@ resource was pruned or restarted. Reference material consulted in full
 before writing this document: `CLAUDE.md`, `context/project-structure.md`,
 `context/stack.yml`, `context/testing-policy.md`, `relis/AGENTS.md`, the
 `relis-project-structure` and `relis-stack` skills, this sub-issue's parent
-guide, [PENDING-DECISIONS.md](../../../context/notion-tasks/PENDING-DECISIONS.md),
+guide, [PENDING-DECISIONS.md](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md),
 and the prerequisite inventories this document deliberately does not
 duplicate: [`local-stack-inventory.md`](local-stack-inventory.md) and
 [`docker-compose-stack.md`](docker-compose-stack.md).
@@ -354,7 +360,7 @@ resolved:
   membership, invitation, draft, job, audit) — 03.02's consolidation input,
   03.04's implementation target.
 - The `PROJECT_OWNER` vs. `PROJECT_ADMIN` naming/role-model discrepancy
-  (see [PENDING-DECISIONS.md](../../../context/notion-tasks/PENDING-DECISIONS.md)
+  (see [PENDING-DECISIONS.md](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md)
   item 2) is unresolved and blocks finalizing any role enum — 03.03's scope.
 - No `migrations/` directory exists for either target — nothing has been
   generated yet because no model exists to generate from — 03.04's scope.

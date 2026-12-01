@@ -1,0 +1,61 @@
+schema_version: 1
+
+project_stack:
+  frontend:
+    framework: Next.js
+    routing: App Router
+    ui_library: React
+    language: TypeScript
+    product_language: English only
+    themes: [light, dark]
+    default_theme: light
+
+  styling:
+    preferred: Tailwind CSS
+    alternative:
+      name: Bootstrap
+      use_when: "Continuity with the existing Bootstrap interface is required."
+
+  backend:
+    framework: Hono
+    language: TypeScript
+    role: HTTP API
+
+  database:
+    engine: PostgreSQL
+    orm: Prisma
+    schema_strategy:
+      - control
+      - project
+
+  background_jobs:
+    status: undecided
+    options:
+      - pg-boss
+      - BullMQ
+
+  validation:
+    library: Zod
+
+  testing:
+    unit_and_integration: Vitest
+    end_to_end: Playwright
+    coverage:
+      provider: v8
+      minimum_percent:
+        statements: 90
+        branches: 90
+        functions: 90
+        lines: 90
+      scope: all handwritten runtime application and package TypeScript/JavaScript
+      include_unimported_sources: true
+      decision: ENG-006
+
+  package_management:
+    manager: pnpm
+    workspace_strategy: pnpm workspaces
+
+  runtime:
+    local: Docker Compose
+    development: Docker Compose
+    test: Docker Compose

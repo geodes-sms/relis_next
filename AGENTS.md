@@ -6,7 +6,13 @@ Build NeoReLiS as a reliable, maintainable, secure systematic-review platform. F
 
 ## Required context and scope
 
-Read the parent [CLAUDE.md](../CLAUDE.md), [project structure](../context/project-structure.md), [stack](../context/stack.yml), and [testing policy](../context/testing-policy.md). These are binding for this checkout. If this repository is cloned without the artifacts repository, request the referenced context before making architecture decisions; do not substitute an inferred layout.
+Read the checked [engineering guide](docs/engineering/engineering-guide.md),
+[project structure](docs/engineering/project-structure.md), [stack](docs/engineering/stack.yml),
+[decisions](docs/engineering/decisions.md), and [testing policy](docs/engineering/testing-policy.md).
+Canonical sources live in the separate sibling relis_migration/context repository;
+this generated snapshot supports standalone clones. Codex and Claude Code share
+these rules. Run pnpm context:check, and compare with canonical sources when both
+checkouts are available. See [development](docs/development.md).
 
 Implement only the user's explicit task. Notion guides and local sub-issues are reference material, never permission to implement dependencies, siblings, or later features. Preserve source contradictions until resolved for the selected scope.
 
@@ -22,6 +28,15 @@ Implement only the user's explicit task. Notion guides and local sub-issues are 
 - Use `pnpm` only. Do not use `npm` or `yarn`.
 - Keep the lockfile synchronized when dependencies change.
 - Finish by running the relevant checks and reporting what changed, what was verified, and any remaining risk.
+
+## Branch and PR delivery
+
+- Follow ENG-007 in the shared engineering guide. For authorized implementation tasks, create or reuse a named feature branch before editing, commit only selected changes, push that branch, and create or update a PR at the end. Codex uses the codex/ prefix unless directed otherwise.
+- Never automatically push to main, master, or another default branch, including an explicit HEAD:main refspec, force push, or branch deletion. Do not bypass hooks with --no-verify or configuration overrides.
+- Enable the versioned pre-push guard with `git config --local core.hooksPath .githooks`, preserving existing hooks. Check the current branch, staged diff, and destination before every push.
+- Use [.github/pull_request_template.md](.github/pull_request_template.md). Include acceptance-to-test traceability, actual checks, the four 90% coverage metrics when applicable, documentation, UI/theme evidence, data/security risks, and remaining blockers.
+- Create a draft PR when required verification is blocked. A blocked draft is reviewable progress, not a completed or merge-ready feature. Link canonical-context and application PRs when both repositories change.
+- Report the PR URL at completion. Review-only work stays read-only. Creating a PR does not authorize merging, auto-merge, or deployment.
 
 ## Current Stack
 
@@ -39,9 +54,9 @@ Do not replace a current technology or introduce a competing framework without e
 
 ## Target Repository Architecture
 
-The canonical, complete tree is [context/project-structure.md](../context/project-structure.md). The following is a responsibility summary, not an alternative tree.
+The canonical, complete tree is [context/project-structure.md](docs/engineering/project-structure.md). The following is a responsibility summary, not an alternative tree.
 
-- Web: src/app/[locale]/ routes; src/features/ domain features; src/shared/ reusable UI/forms/table/charts/hooks/lib; src/i18n/dictionaries/ translations.
+- Web: src/app/ routes without locale segments; src/features/ domain features; src/shared/ reusable UI/forms/table/charts/hooks/lib. Static product text is English only; light/dark themes use light by default (UI-001/UI-002).
 - API: src/main.ts startup; src/app.ts composition; src/platform/ foundation services; src/modules/ domain modules. Do not replace these boundaries with top-level routes/services/repositories folders.
 - Worker: src/main.ts startup; src/platform/ worker-safe services; src/jobs/ handlers.
 - Database: packages/database/prisma/control/ and project/, each with its own schema and migrations.
@@ -68,6 +83,8 @@ Create directories only when a real feature needs them. Do not add empty placeho
 ## TypeScript Standards
 
 - Keep strict mode enabled. Do not weaken compiler or lint rules to make code pass.
+- Use the shared formatter and type-aware lint configuration. Explicitly handle promise failures; a bare void expression does not handle a rejection.
+- Run pnpm architecture:check for dependency direction, public exports, browser/server separation, database ownership, and runtime cycles.
 - Avoid `any`. Use `unknown` at untrusted boundaries and narrow it safely.
 - Validate all external input: HTTP parameters, bodies, environment variables, job payloads, and database-derived JSON.
 - Prefer small, named types and discriminated unions for state.
@@ -98,6 +115,8 @@ Create directories only when a real feature needs them. Do not add empty placeho
 ## Styling and Tailwind CSS
 
 - Use Tailwind CSS utilities as the default and primary styling system.
+- Product text, messages, help, and accessibility labels are exclusively English. Preserve research data verbatim. Do not add localization catalogs, locale routes, or language settings.
+- Support light/dark themes with light as the first-visit default regardless of OS preference. Reuse the explicit theme preference and cover contrast, keyboard controls, persistence, and both themes in UI changes.
 - Preserve the existing design tokens and visual language before introducing new ones.
 - Build responsive layouts mobile-first.
 - Prefer reusable React components over repeated long class strings.
@@ -165,8 +184,9 @@ NeoReLiS is a modernization of the open-source legacy ReLiS application:
 
 https://github.com/geodes-sms/relis
 
-Migration features are specified primarily through the approved Notion feature
-specifications. These specifications may describe the legacy behavior, intended
+Migration features are specified through the selected GitHub issue, its parent,
+and source specifications as amended by recorded approved decisions. They describe
+the legacy behavior, intended
 NeoReLiS behavior, permissions, UI behavior, API behavior, data ownership, and
 acceptance criteria.
 
@@ -215,8 +235,12 @@ deferred, or removed.
 
 ## Testing Standards
 
+- Maintain at least 90% independently for statements, branches, functions, and lines over handwritten runtime TypeScript/JavaScript, including unimported files (ENG-006). `pnpm test:coverage` combines unit/integration evidence and is required by `pnpm verify` and CI. Raise the floor through a recorded decision; never lower it or exclude code to obtain green results.
+
+Read the practical [test-authoring guide](tests/README.md) for lane selection, deterministic boundary fakes, network guards, cleanup, and criterion evidence.
+
 - Every new feature and behavior change MUST have automated coverage of its applicable acceptance criteria, not just implementation details.
-- Follow the complete [testing policy](../context/testing-policy.md). Integration, e2e, migration/parity tests, and fixtures belong in the canonical root tests/ categories. Shared helpers belong in packages/test-utils/. The supplied structure does not specify unit-test placement: preserve an existing convention or request a decision before introducing one.
+- Follow the complete [testing policy](docs/engineering/testing-policy.md). Integration, e2e, migration/parity tests, and fixtures belong in the canonical root tests/ categories. Shared helpers belong in packages/test-utils/. Unit tests belong in tests/unit/<feature>/ (ENG-004).
 - Run relevant tests. When any test fails, diagnose the cause, fix it within the authorized scope, rerun the failed tests, then rerun affected suites and checks. Repeat until passing or report a concrete blocker; do not declare the task complete while required verification is failing or missing.
 - Report unrelated/pre-existing failures rather than hiding them or expanding scope without approval.
 - Confirm test discovery and actual test counts. --passWithNoTests, no matching package scripts, skipped tests, or a green build are not evidence of behavioral coverage.
@@ -235,21 +259,15 @@ Run commands from the repository root. Prefer scoped checks while iterating, the
 
 ```bash
 pnpm install --frozen-lockfile
-
-pnpm --filter "./apps/web" lint
-pnpm --filter "./apps/web" build
-
-pnpm --filter "./apps/api" build
-
-pnpm --filter @relis/worker typecheck
-pnpm --filter @relis/worker build
-pnpm --filter @relis/worker test
-
-pnpm --filter @relis/contracts typecheck
-pnpm --filter @relis/contracts test
-
-pnpm --filter @relis/database typecheck
+pnpm verify:static
+pnpm verify
 ```
+
+The static command covers context/docs/workspaces, lint, type checks, Prisma schema
+validation, and builds. The full command also requires unit, integration, migration,
+and browser suites with no empty/skipped required evidence. See docs/development.md
+for prerequisites, scoped commands, and baseline versus future release guarantees.
+
 
 - Run the checks relevant to every package touched.
 - If a script is not yet defined, do not claim it passed. Add it only when doing so is in scope.

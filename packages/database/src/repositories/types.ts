@@ -202,6 +202,9 @@ export interface MembershipRepository {
   /** Unconditionally rejects removing the `PROJECT_OWNER` membership — role-decision.md §3.2/§6: absolute, not count-based, and not an authorization check this package can see (any caller, any role). There is no "last Manager" guard — removing the last Manager succeeds. */
   removeMember(membershipId: string, removedByUserId: string, reason?: string): Promise<RemoveMemberResult>;
   /** Unconditionally rejects changing the role of a `PROJECT_OWNER` membership, and rejects `newRole: "PROJECT_OWNER"` for any membership — both directions of role-decision.md's "Owner can never be assigned/removed/role-changed via membership endpoints". */
-  changeMemberRole(membershipId: string, newRole: Exclude<ProjectRole, "PROJECT_OWNER">): Promise<ChangeMemberRoleResult>;
+  changeMemberRole(
+    membershipId: string,
+    newRole: Exclude<ProjectRole, "PROJECT_OWNER">,
+  ): Promise<ChangeMemberRoleResult>;
   listActiveMembers(projectId: string): Promise<MembershipRecord[]>;
 }

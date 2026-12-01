@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/geodes-sms/relis_migration",
+  "directory": "context",
+  "files": {
+    "engineering-guide.md": "989a286b887eba028cbebba1ebb145e76efb4158d46b8a25f313722216fb29af",
+    "project-structure.md": "fa00aee427e094bc2606d5b32f7588e6b922a0768d9a556182c81be6dd8d9c1b",
+    "stack.yml": "03656bb27f42af90fd07fbc79c8a81f53a1f413ce27d83da6aa90ec3056e1461",
+    "decisions.md": "a053bef0da660cd6560fcb05f79e045adff9a053abf9f572fb0cf11e36ca13af",
+    "testing-policy.md": "6abc977086866db4c9530c02587c4c7127c56953129554cd9bf7355c78c41b55"
+  }
+}

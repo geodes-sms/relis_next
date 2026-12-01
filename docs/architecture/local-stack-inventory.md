@@ -1,8 +1,14 @@
 # Local-stack entry points and configuration contracts — inventory
 
+This issue-specific inventory retains its original observations and subsequent
+amendments. For current setup and quality commands, use the
+[development guide](../development.md) and inspect the actual code. Earlier
+statements about empty schemas or missing CI are historical evidence.
+
+
 Local sub-issue: [02.01 — Check which applications exist and their actual
-commands](../../../context/notion-tasks/sub-issues/02-01.md), under parent
-[02 — Add Docker Compose local stack](../../../context/notion-tasks/02-docker-compose.md).
+commands](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/02-01.md), under parent
+[02 — Add Docker Compose local stack](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/02-docker-compose.md).
 
 ## 1. Scope and verification method
 
@@ -28,13 +34,13 @@ out explicitly as inferred-from-documented-default, not executed.
 
 Reference material consulted (read in full before writing this document,
 per `CLAUDE.md` and the `relis-stack`/`relis-project-structure` skills):
-[`context/stack.yml`](../../../context/stack.yml),
-[`context/project-structure.md`](../../../context/project-structure.md),
-[`context/testing-policy.md`](../../../context/testing-policy.md),
+[`context/stack.yml`](https://github.com/geodes-sms/relis_migration/blob/main/context/stack.yml),
+[`context/project-structure.md`](https://github.com/geodes-sms/relis_migration/blob/main/context/project-structure.md),
+[`context/testing-policy.md`](https://github.com/geodes-sms/relis_migration/blob/main/context/testing-policy.md),
 [`AGENTS.md`](../../AGENTS.md) (this repository's engineering guide),
-[`context/notion-tasks/02-docker-compose.md`](../../../context/notion-tasks/02-docker-compose.md)
+[`context/notion-tasks/02-docker-compose.md`](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/02-docker-compose.md)
 (read for context only; its later implementation steps were not executed),
-and [`context/notion-tasks/PENDING-DECISIONS.md`](../../../context/notion-tasks/PENDING-DECISIONS.md).
+and [`context/notion-tasks/PENDING-DECISIONS.md`](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md).
 
 ## 2. Service/dependency matrix
 

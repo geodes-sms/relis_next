@@ -8,7 +8,7 @@
     "build": "pnpm --filter @relis/config build && tsc",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@relis/config": "workspace:*",

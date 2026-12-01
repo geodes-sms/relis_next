@@ -12,12 +12,18 @@ import { runToCompletion } from "./process.js";
 
 /** NUL-separated output -> a clean list of paths. */
 function splitNulList(raw: string): string[] {
-  return raw.split("\0").map((entry) => entry.trim()).filter((entry) => entry.length > 0);
+  return raw
+    .split("\0")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 }
 
 /** Newline-separated output -> a clean list of paths. */
 function splitLines(raw: string): string[] {
-  return raw.split("\n").map((entry) => entry.trim()).filter((entry) => entry.length > 0);
+  return raw
+    .split("\n")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 }
 
 export async function isGitRepository(cwd: string): Promise<boolean> {
@@ -49,7 +55,10 @@ export async function listTrackedFiles(cwd: string): Promise<string[]> {
  * command, with no path list to assemble and nothing staged.
  */
 export async function listTrackedFilesMatchingIgnoreRules(cwd: string): Promise<string[]> {
-  const result = await runToCompletion("git", ["ls-files", "-i", "-c", "--exclude-standard", "-z"], { cwd, timeoutMs: 30000 });
+  const result = await runToCompletion("git", ["ls-files", "-i", "-c", "--exclude-standard", "-z"], {
+    cwd,
+    timeoutMs: 30000,
+  });
   if (result.exitCode !== 0) {
     throw new Error(`git ls-files -i -c failed (exit ${result.exitCode}):\n${result.stderr}`);
   }

@@ -96,7 +96,6 @@ const TEST_BODY = Buffer.from(`relis compose smoke check ${new Date().toISOStrin
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/stack-smoke.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is reachable) " +
       "in this environment. No real container startup was verified; this is a reported blocker, not a pass.",
@@ -334,8 +333,9 @@ describe.runIf(dockerAvailable)("disposable stack smoke check", () => {
   });
 });
 
-describe.skipIf(dockerAvailable)("disposable stack smoke check (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("disposable stack smoke check (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

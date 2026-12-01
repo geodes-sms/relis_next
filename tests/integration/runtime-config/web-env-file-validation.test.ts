@@ -205,7 +205,6 @@ describe("apps/web: NODE_ENV re-validated after env-file loading (isolated fixtu
     expect(diagnostic?.variables).toContain("WEB_PORT");
     expect(diagnostic?.variables).not.toContain("NODE_ENV");
   });
-
 });
 
 describe("apps/web: spawn invocation captured (proves exactly what would be forwarded, without launching Next)", () => {

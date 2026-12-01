@@ -147,11 +147,7 @@ describe("loadEnvFiles: test-mode handling", () => {
 describe("loadEnvFiles: variable expansion", () => {
   it("expands ${VAR} and $VAR against already-resolved values", () => {
     write(workspaceDir, ".env", "RELIS_TEST_OVERRIDE=base-value\n");
-    write(
-      packageDir,
-      ".env",
-      "RELIS_TEST_EXPANDED=prefix-${RELIS_TEST_OVERRIDE}-mid-$RELIS_TEST_OVERRIDE-suffix\n",
-    );
+    write(packageDir, ".env", "RELIS_TEST_EXPANDED=prefix-${RELIS_TEST_OVERRIDE}-mid-$RELIS_TEST_OVERRIDE-suffix\n");
     loadEnvFiles("production", packageDir);
     expect(process.env.RELIS_TEST_EXPANDED).toBe("prefix-base-value-mid-base-value-suffix");
   });
@@ -174,9 +170,11 @@ describe("loadEnvFiles: chained variable expansion (deterministic, order-indepen
     write(
       packageDir,
       ".env",
-      ["RELIS_TEST_CHAIN_C=${RELIS_TEST_CHAIN_B}", "RELIS_TEST_CHAIN_B=${RELIS_TEST_CHAIN_A}", "RELIS_TEST_CHAIN_A=resolved"].join(
-        "\n",
-      ) + "\n",
+      [
+        "RELIS_TEST_CHAIN_C=${RELIS_TEST_CHAIN_B}",
+        "RELIS_TEST_CHAIN_B=${RELIS_TEST_CHAIN_A}",
+        "RELIS_TEST_CHAIN_A=resolved",
+      ].join("\n") + "\n",
     );
     loadEnvFiles("production", packageDir);
     expect(process.env.RELIS_TEST_CHAIN_C).toBe("resolved");
@@ -188,9 +186,11 @@ describe("loadEnvFiles: chained variable expansion (deterministic, order-indepen
     write(
       packageDir,
       ".env",
-      ["RELIS_TEST_CHAIN_A=resolved", "RELIS_TEST_CHAIN_B=${RELIS_TEST_CHAIN_A}", "RELIS_TEST_CHAIN_C=${RELIS_TEST_CHAIN_B}"].join(
-        "\n",
-      ) + "\n",
+      [
+        "RELIS_TEST_CHAIN_A=resolved",
+        "RELIS_TEST_CHAIN_B=${RELIS_TEST_CHAIN_A}",
+        "RELIS_TEST_CHAIN_C=${RELIS_TEST_CHAIN_B}",
+      ].join("\n") + "\n",
     );
     loadEnvFiles("production", packageDir);
     expect(process.env.RELIS_TEST_CHAIN_C).toBe("resolved");
@@ -205,7 +205,11 @@ describe("loadEnvFiles: chained variable expansion (deterministic, order-indepen
 
   it("lets a real OS environment value short-circuit and win over the rest of a chain", () => {
     process.env.RELIS_TEST_CHAIN_A = "from-os";
-    write(packageDir, ".env", "RELIS_TEST_CHAIN_A=file-value\nRELIS_TEST_CHAIN_B=${RELIS_TEST_CHAIN_A}\nRELIS_TEST_CHAIN_C=${RELIS_TEST_CHAIN_B}\n");
+    write(
+      packageDir,
+      ".env",
+      "RELIS_TEST_CHAIN_A=file-value\nRELIS_TEST_CHAIN_B=${RELIS_TEST_CHAIN_A}\nRELIS_TEST_CHAIN_C=${RELIS_TEST_CHAIN_B}\n",
+    );
     loadEnvFiles("production", packageDir);
     expect(process.env.RELIS_TEST_CHAIN_A).toBe("from-os");
     expect(process.env.RELIS_TEST_CHAIN_C).toBe("from-os");

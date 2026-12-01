@@ -511,7 +511,10 @@ export function startAndSupervise(services, options = {}) {
       })
       .catch((error) => {
         console.error(
-          JSON.stringify({ code: "SUPERVISOR_CLEANUP_ERROR", message: error instanceof Error ? error.message : String(error) }),
+          JSON.stringify({
+            code: "SUPERVISOR_CLEANUP_ERROR",
+            message: error instanceof Error ? error.message : String(error),
+          }),
         );
         settle(finalCode || 1);
       });

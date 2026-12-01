@@ -2,8 +2,8 @@
 
 Local sub-issue: [03.03 — Resolve the PROJECT_OWNER/PROJECT_ADMIN discrepancy
 before finalizing identity and membership enums and
-constraints](../../../context/notion-tasks/sub-issues/03-03.md), under parent
-[03 — Create control Prisma schema](../../../context/notion-tasks/03-control-prisma.md).
+constraints](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-03.md), under parent
+[03 — Create control Prisma schema](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/03-control-prisma.md).
 
 No `docs/adr/` convention exists in this checkout (confirmed empty/absent
 before writing this file), so this record uses the fallback location named
@@ -36,7 +36,7 @@ exactly which gates this decision does and does not close.
 ## 2. Source conflicts (traced, not re-litigated)
 
 Full citations already exist in [`control-database-contracts.md`](control-database-contracts.md)
-§5.1/§5.2/§5.5 and [`PENDING-DECISIONS.md`](../../../context/notion-tasks/PENDING-DECISIONS.md)
+§5.1/§5.2/§5.5 and [`PENDING-DECISIONS.md`](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/PENDING-DECISIONS.md)
 item 2; this section adds the specific textual evidence that shaped the
 selected interpretation, re-verified against the guides during this
 sub-issue:
@@ -503,7 +503,7 @@ revision-job self-contradiction), §5.7, §5.9, §5.10, §5.11, §5.12 are
 ## 11. Migration-compatibility clarification (added for 03.04)
 
 [03.04 — Implement versioned Control schema, migrations and generated
-client](../../../context/notion-tasks/sub-issues/03-04.md) requires this
+client](https://github.com/geodes-sms/relis_migration/blob/main/context/notion-tasks/sub-issues/03-04.md) requires this
 record to state whether any business model, persisted role enum, or
 committed migration already existed before this decision's role model was
 encoded into a real schema — because if one had, `PROJECT_ADMIN` →

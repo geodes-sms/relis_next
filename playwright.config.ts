@@ -14,12 +14,9 @@ import { defineConfig, devices } from "@playwright/test";
  * No `webServer` is configured for the same reason. Run with:
  *   pnpm run test:e2e
  *
- * Requires: a reachable Docker daemon (the spec itself skips, reporting
- * why, when absent — see isDockerAvailableSync) AND Playwright's browser
- * binaries actually installed (`pnpm exec playwright install chromium`
- * — NOT run as part of this task; installing that is system-level
- * software requiring separate authorization, not something this
- * repository's tooling does automatically on your behalf).
+ * Requires a reachable Docker daemon and `pnpm exec playwright install chromium`.
+ * Repository test-browser installation is authorized verification. The required
+ * test wrapper rejects missing infrastructure and skipped browser evidence.
  */
 export default defineConfig({
   testDir: "./tests/e2e",

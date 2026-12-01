@@ -151,7 +151,12 @@ describe("apps/web runtime mode validation", () => {
     const port = 3920;
     runningProcess = spawnLongRunning("node", ["scripts/run.mjs", "dev", "--webpack"], {
       cwd: webDir,
-      env: { ...process.env, NODE_ENV: "development", WEB_PORT: String(port), NEXT_PUBLIC_API_URL: "http://localhost:3001" },
+      env: {
+        ...process.env,
+        NODE_ENV: "development",
+        WEB_PORT: String(port),
+        NEXT_PUBLIC_API_URL: "http://localhost:3001",
+      },
     });
 
     await runningProcess.waitForOutput((combined) => /Ready in/i.test(combined), 45000);

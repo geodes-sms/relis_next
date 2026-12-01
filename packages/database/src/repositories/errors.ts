@@ -3,9 +3,12 @@
 // index.ts; a consumer never sees a Prisma error type, only the stable
 // typed outcomes each repository method returns.
 
-import type { Prisma } from "../../generated/control-client/client.js";
+type KnownRequestError = { code: string; meta?: unknown; message?: unknown };
 
-function isKnownRequestErrorWithCode(error: unknown, code: string): error is Prisma.PrismaClientKnownRequestError {
+// Recognizing a code does not validate Prisma's entire error object. Keep optional
+// metadata/message unknown until the field parser checks their actual shapes.
+
+function isKnownRequestErrorWithCode(error: unknown, code: string): error is KnownRequestError {
   // Duck-typed rather than `instanceof Prisma.PrismaClientKnownRequestError`
   // — that namespaced `export import` re-export does not carry a usable
   // type for `instanceof` narrowing in this generator/TS combination (the
@@ -13,21 +16,21 @@ function isKnownRequestErrorWithCode(error: unknown, code: string): error is Pri
   // packages/database/scripts/control-client-smoke.mts). Every Prisma
   // PrismaClientKnownRequestError stably exposes a string `.code` (its
   // documented, versioned error-code contract).
-  return Boolean(error && typeof error === "object" && "code" in error && (error as { code: unknown }).code === code);
+  return Boolean(error && typeof error === "object" && "code" in error && error.code === code);
 }
 
 /** `P2002` — Prisma's "Unique constraint failed" code. */
-export function isUniqueConstraintError(error: unknown): error is Prisma.PrismaClientKnownRequestError {
+export function isUniqueConstraintError(error: unknown): error is KnownRequestError {
   return isKnownRequestErrorWithCode(error, "P2002");
 }
 
 /** `P2003` — Prisma's "Foreign key constraint failed" code. */
-export function isForeignKeyConstraintError(error: unknown): error is Prisma.PrismaClientKnownRequestError {
+export function isForeignKeyConstraintError(error: unknown): error is KnownRequestError {
   return isKnownRequestErrorWithCode(error, "P2003");
 }
 
 /** `P2025` — Prisma's "required record(s) not found" code (e.g. `update`/`delete` targeting a missing row). */
-export function isRecordNotFoundError(error: unknown): error is Prisma.PrismaClientKnownRequestError {
+export function isRecordNotFoundError(error: unknown): error is KnownRequestError {
   return isKnownRequestErrorWithCode(error, "P2025");
 }
 
@@ -43,11 +46,15 @@ export function isRecordNotFoundError(error: unknown): error is Prisma.PrismaCli
  * Prisma's own stable, documented P2002 message text ("Unique
  * constraint failed on the fields: (`email`)"), parsed as a fallback.
  */
-export function uniqueConstraintTargetFields(error: Prisma.PrismaClientKnownRequestError): string[] {
-  const target = error.meta?.target;
+export function uniqueConstraintTargetFields(error: KnownRequestError): string[] {
+  const meta = error.meta;
+  const target: unknown = typeof meta === "object" && meta !== null && "target" in meta ? meta.target : undefined;
   if (Array.isArray(target)) return target.map(String);
   if (typeof target === "string") return [target];
-  const match = /Unique constraint failed on the fields: \(([^)]+)\)/.exec(error.message);
+  const match =
+    typeof error.message === "string"
+      ? /Unique constraint failed on the fields: \(([^)]+)\)/.exec(error.message)
+      : null;
   if (match) {
     // Observed real shapes include both a plain field name (`` `email` ``)
     // and a SQL-identifier-quoted one (`` `"shortName"` `` — the raw
@@ -106,10 +113,13 @@ export async function withSanitizedErrors<T>(operation: () => Promise<T>): Promi
  * `PrismaClient` construction, specifically so it can be unit-tested
  * with fakes (see tests/integration/control-prisma/error-sanitization.test.ts).
  */
-export async function disconnectSafely(parts: { disconnect: () => Promise<void>; end: () => Promise<void> }): Promise<void> {
+export async function disconnectSafely(parts: {
+  disconnect: () => Promise<void>;
+  end: () => Promise<void>;
+}): Promise<void> {
   const results = await Promise.allSettled([parts.disconnect(), parts.end()]);
   const rejected = results.find((result) => result.status === "rejected");
   if (rejected) {
-    throw sanitizeUnexpectedError((rejected as PromiseRejectedResult).reason);
+    throw sanitizeUnexpectedError(rejected.reason);
   }
 }

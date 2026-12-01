@@ -130,7 +130,10 @@ describe("Repository error sanitization (fault injection, mocked — NOT real da
     it("createProjectWithOwner sanitizes an unexpected (non-P2002/P2003) failure inside its transaction", async () => {
       const fake = {
         $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
-          callback({ project: { create: vi.fn().mockRejectedValue(poisonedError("P1017")) }, membership: { create: vi.fn() } }),
+          callback({
+            project: { create: vi.fn().mockRejectedValue(poisonedError("P1017")) },
+            membership: { create: vi.fn() },
+          }),
         ),
       } as never;
       const repo = createProjectRepository(fake);
@@ -167,7 +170,9 @@ describe("Repository error sanitization (fault injection, mocked — NOT real da
         project: { findUnique: vi.fn().mockRejectedValue(poisonedError()) },
       } as never;
       const repo = createMembershipRepository(fake);
-      await expectRejectsSanitized(repo.addMember({ projectId: "p1", userId: "u1", role: "GUEST", addedByUserId: "actor-1" }));
+      await expectRejectsSanitized(
+        repo.addMember({ projectId: "p1", userId: "u1", role: "GUEST", addedByUserId: "actor-1" }),
+      );
     });
 
     it("removeMember sanitizes an unexpected failure", async () => {
@@ -197,18 +202,24 @@ describe("Repository error sanitization (fault injection, mocked — NOT real da
   describe("Connection lifecycle — disconnectSafely", () => {
     it("sanitizes a failed $disconnect(), and still calls pool.end() regardless", async () => {
       const poolEnd = vi.fn().mockResolvedValue(undefined);
-      await expectRejectsSanitized(disconnectSafely({ disconnect: () => Promise.reject(poisonedError()), end: poolEnd }));
+      await expectRejectsSanitized(
+        disconnectSafely({ disconnect: () => Promise.reject(poisonedError()), end: poolEnd }),
+      );
       expect(poolEnd).toHaveBeenCalledTimes(1);
     });
 
     it("sanitizes a failed pool.end(), and still calls $disconnect() regardless", async () => {
       const prismaDisconnect = vi.fn().mockResolvedValue(undefined);
-      await expectRejectsSanitized(disconnectSafely({ disconnect: prismaDisconnect, end: () => Promise.reject(poisonedError()) }));
+      await expectRejectsSanitized(
+        disconnectSafely({ disconnect: prismaDisconnect, end: () => Promise.reject(poisonedError()) }),
+      );
       expect(prismaDisconnect).toHaveBeenCalledTimes(1);
     });
 
     it("succeeds silently when both cleanup actions succeed", async () => {
-      await expect(disconnectSafely({ disconnect: () => Promise.resolve(), end: () => Promise.resolve() })).resolves.toBeUndefined();
+      await expect(
+        disconnectSafely({ disconnect: () => Promise.resolve(), end: () => Promise.resolve() }),
+      ).resolves.toBeUndefined();
     });
   });
 });

@@ -168,7 +168,6 @@ const EPHEMERAL_PORTS = { SEAWEEDFS_S3_PORT: "0", MAILHOG_UI_PORT: "0", NGINX_HT
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/persistence.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is reachable) " +
       "in this environment. No real persistence, reset, or recreation behavior was verified; this is a reported " +
@@ -244,7 +243,9 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
 
     await startStatefulServices();
     containerIdsAfterFirstStart = Object.fromEntries(
-      await Promise.all(STATEFUL_SERVICES.map(async (service) => [service, await listContainerIds(project, service)] as const)),
+      await Promise.all(
+        STATEFUL_SERVICES.map(async (service) => [service, await listContainerIds(project, service)] as const),
+      ),
     );
 
     // The bystander needs only its own PostgreSQL — enough to own a
@@ -301,7 +302,9 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
     for (const target of [project, bystander]) {
       const remaining = await listVolumeNamesByComposeProject(target);
       if (remaining.length > 0) {
-        problems.push(`volumes still labelled for project "${target.projectName}" after cleanup: ${remaining.join(", ")}`);
+        problems.push(
+          `volumes still labelled for project "${target.projectName}" after cleanup: ${remaining.join(", ")}`,
+        );
       }
     }
     if (destroyedPreexisting.length > 0) {
@@ -334,7 +337,9 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
     // Ground truth from the DAEMON: which volumes it reports as owned by
     // this project, via Compose's own labels — not a name-prefix guess.
     disposableVolumeNames = (await listVolumeNamesByComposeProject(project)).sort();
-    expect(disposableVolumeNames).toEqual([resolved.volumeNames["postgres-data"], resolved.volumeNames["storage-data"]].sort());
+    expect(disposableVolumeNames).toEqual(
+      [resolved.volumeNames["postgres-data"], resolved.volumeNames["storage-data"]].sort(),
+    );
 
     for (const [volumeKey, volumeName] of Object.entries(resolved.volumeNames)) {
       const ownership = await inspectVolume(volumeName);
@@ -361,7 +366,9 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
 
     // And the data really is separate: each project's own fixture row is
     // invisible from the other's PostgreSQL server.
-    expect(await psqlIn(bystander, CONTROL_DB_NAME, readFixtureMarkerSql(BYSTANDER_DB_FIXTURE))).toBe(BYSTANDER_DB_FIXTURE.marker);
+    expect(await psqlIn(bystander, CONTROL_DB_NAME, readFixtureMarkerSql(BYSTANDER_DB_FIXTURE))).toBe(
+      BYSTANDER_DB_FIXTURE.marker,
+    );
     expect(await psqlIn(project, CONTROL_DB_NAME, fixtureTableExistsSql(BYSTANDER_DB_FIXTURE))).toBe("f");
   });
 
@@ -385,7 +392,9 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
 
     // And the two stateful services mount their data directories from
     // named volumes, not from the host.
-    const bindTargets = Object.values(resolved.bindMounts).flat().map((mount) => mount.target);
+    const bindTargets = Object.values(resolved.bindMounts)
+      .flat()
+      .map((mount) => mount.target);
     expect(bindTargets).not.toContain("/var/lib/postgresql/data");
     expect(bindTargets).not.toContain("/data");
   });
@@ -551,7 +560,9 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
     const bystanderVolumeName = bystanderResolved.volumeNames["postgres-data"];
     expect(await volumeExists(bystanderVolumeName)).toBe(true);
     expect(await listVolumeNamesByComposeProject(bystander)).toContain(bystanderVolumeName);
-    expect(await psqlIn(bystander, CONTROL_DB_NAME, readFixtureMarkerSql(BYSTANDER_DB_FIXTURE))).toBe(BYSTANDER_DB_FIXTURE.marker);
+    expect(await psqlIn(bystander, CONTROL_DB_NAME, readFixtureMarkerSql(BYSTANDER_DB_FIXTURE))).toBe(
+      BYSTANDER_DB_FIXTURE.marker,
+    );
 
     // ...and every volume that existed before this test ran is still there.
     const survivors = new Set(await listAllVolumeNames());
@@ -589,10 +600,18 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
     // absence. Without this, a dead or unreachable server returning a
     // generic failure could be mistaken for "the object was deleted."
     const storageEndpoint = (await storageTarget()).endpoint;
-    const livenessTarget = { endpoint: storageEndpoint, bucket: `${OBJECT_FIXTURE.bucket}-liveness-check`, key: "liveness.txt" };
+    const livenessTarget = {
+      endpoint: storageEndpoint,
+      bucket: `${OBJECT_FIXTURE.bucket}-liveness-check`,
+      key: "liveness.txt",
+    };
     const livenessBucket = await createBucket(livenessTarget, STORAGE_CREDENTIALS);
     expect(livenessBucket.status, await livenessBucket.text().catch(() => "")).toBeLessThan(300);
-    const livenessPut = await putS3Object(livenessTarget, STORAGE_CREDENTIALS, Buffer.from("storage liveness check", "utf8"));
+    const livenessPut = await putS3Object(
+      livenessTarget,
+      STORAGE_CREDENTIALS,
+      Buffer.from("storage liveness check", "utf8"),
+    );
     expect(livenessPut.status, await livenessPut.text().catch(() => "")).toBeLessThan(300);
     const livenessGet = await getS3Object(livenessTarget, STORAGE_CREDENTIALS);
     expect(livenessGet.status).toBe(200);
@@ -607,14 +626,18 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
     // something else entirely.
     const read = await getS3Object(await storageTarget(), STORAGE_CREDENTIALS);
     const errorInfo = await readS3ErrorResponse(read);
-    expect(errorInfo.status, `expected HTTP 404, got ${errorInfo.status} (code=${errorInfo.code}, message=${errorInfo.message})`).toBe(404);
+    expect(
+      errorInfo.status,
+      `expected HTTP 404, got ${errorInfo.status} (code=${errorInfo.code}, message=${errorInfo.message})`,
+    ).toBe(404);
     expect(["NoSuchKey", "NoSuchBucket"]).toContain(errorInfo.code);
     expect(isS3ObjectAbsent(errorInfo)).toBe(true);
   });
 });
 
-describe.skipIf(dockerAvailable)("disposable local persistence (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("disposable local persistence (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});
