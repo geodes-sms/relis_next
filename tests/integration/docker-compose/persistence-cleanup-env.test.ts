@@ -1,3 +1,4 @@
+import type * as ProcessModule from "../../../packages/test-utils/src/process.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mocks `runToCompletion` — the one function every `docker`/Compose
@@ -32,9 +33,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // never imports that module through the `@relis/test-utils` package
 // barrel.
 vi.mock("../../../packages/test-utils/src/process.ts", async () => {
-  const actual = await vi.importActual<typeof import("../../../packages/test-utils/src/process.ts")>(
-    "../../../packages/test-utils/src/process.ts",
-  );
+  const actual = await vi.importActual<typeof ProcessModule>("../../../packages/test-utils/src/process.ts");
   return { ...actual, runToCompletion: vi.fn() };
 });
 
@@ -69,7 +68,11 @@ function existsWithWrongLabel(name: string): SpawnResult {
   return {
     exitCode: 0,
     signal: null,
-    stdout: JSON.stringify({ Name: name, Driver: "local", Labels: { "com.docker.compose.project": "someone-elses-dev-stack" } }),
+    stdout: JSON.stringify({
+      Name: name,
+      Driver: "local",
+      Labels: { "com.docker.compose.project": "someone-elses-dev-stack" },
+    }),
     stderr: "",
   };
 }
@@ -95,7 +98,11 @@ function configJsonFor(env: NodeJS.ProcessEnv): string {
 }
 
 /** Every env object `runToCompletion` was actually invoked with, keyed by which Compose command it was for. */
-let capturedEnv: { config?: NodeJS.ProcessEnv; destructiveDown?: NodeJS.ProcessEnv; keepVolumesDown?: NodeJS.ProcessEnv };
+let capturedEnv: {
+  config?: NodeJS.ProcessEnv;
+  destructiveDown?: NodeJS.ProcessEnv;
+  keepVolumesDown?: NodeJS.ProcessEnv;
+};
 
 beforeEach(() => {
   capturedEnv = {};
@@ -131,7 +138,10 @@ describe("createComposeCleanupTarget — the same env reaches configuration reso
       throw new Error(`Unexpected mocked docker invocation: ${JSON.stringify(args)}`);
     });
 
-    const env: ComposeEnv = { PROJECT_TEST_DB_NAME: "relis_project_env_consistency_test", TEST_VOLUME_SUFFIX: "abc123" };
+    const env: ComposeEnv = {
+      PROJECT_TEST_DB_NAME: "relis_project_env_consistency_test",
+      TEST_VOLUME_SUFFIX: "abc123",
+    };
     const target = await createComposeCleanupTarget(project, env, []);
     const [outcome] = await cleanupDisposableTargets([target]);
 
@@ -177,7 +187,10 @@ describe("createComposeCleanupTarget — the same env reaches configuration reso
       throw new Error(`Unexpected mocked docker invocation: ${JSON.stringify(args)}`);
     });
 
-    const env: ComposeEnv = { PROJECT_TEST_DB_NAME: "relis_project_env_consistency_test", TEST_VOLUME_SUFFIX: "xyz789" };
+    const env: ComposeEnv = {
+      PROJECT_TEST_DB_NAME: "relis_project_env_consistency_test",
+      TEST_VOLUME_SUFFIX: "xyz789",
+    };
     const target = await createComposeCleanupTarget(project, env, []);
     const [outcome] = await cleanupDisposableTargets([target]);
 
@@ -213,7 +226,10 @@ describe("createComposeCleanupTarget — the same env reaches configuration reso
         return ok(
           JSON.stringify({
             name: projectName,
-            volumes: { "postgres-data": { name: `${projectName}_postgres-data-${suffix}` }, "storage-data": { name: `${projectName}_storage-data-${suffix}` } },
+            volumes: {
+              "postgres-data": { name: `${projectName}_postgres-data-${suffix}` },
+              "storage-data": { name: `${projectName}_storage-data-${suffix}` },
+            },
             services: {},
           }),
         );

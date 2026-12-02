@@ -6,10 +6,9 @@ import { runToCompletion } from "@relis/test-utils";
 import { runMigrate } from "../../../packages/database/src/migrate.ts";
 
 // packages/database/src/migrate.ts is the migration entry point for the
-// two prescribed database targets (control/project — see
-// context/project-structure.md). Neither prisma/control/schema.prisma nor
-// prisma/project/schema.prisma defines a model: no domain has been
-// authorized. This file proves:
+// two database targets (control/project — see docs/database.md). The
+// Control schema is versioned; the Project schema is currently model-free.
+// This file proves configuration/CLI boundaries independently of schema contents:
 //  - Missing/invalid configuration prevents Prisma from ever being
 //    invoked (dependency-injected `runPrisma`, ordering check).
 //  - Valid configuration reaches the downstream Prisma invocation with
@@ -40,7 +39,6 @@ import { runMigrate } from "../../../packages/database/src/migrate.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../../..");
-const databaseDir = path.join(repoRoot, "packages", "database");
 
 const SECRET_SENTINEL = "s3cr3t-should-never-leak";
 
@@ -121,7 +119,11 @@ describe("runMigrate (in-process, injected Prisma runner — simulated downstrea
   it("never invokes Prisma when PROJECT_DATABASE_URL is missing for the project target", async () => {
     const runPrisma = vi.fn().mockResolvedValue(0);
 
-    const exitCode = await runMigrate("project", { CONTROL_DATABASE_URL: "postgresql://u:p@localhost:5432/c" }, { runPrisma });
+    const exitCode = await runMigrate(
+      "project",
+      { CONTROL_DATABASE_URL: "postgresql://u:p@localhost:5432/c" },
+      { runPrisma },
+    );
 
     expect(exitCode).toBe(1);
     expect(runPrisma).not.toHaveBeenCalled();
@@ -143,7 +145,11 @@ describe("runMigrate (in-process, injected Prisma runner — simulated downstrea
   it("uses the project schema's config path for the project target", async () => {
     const runPrisma = vi.fn().mockResolvedValue(0);
 
-    await runMigrate("project", { PROJECT_DATABASE_URL: "postgresql://u:p@localhost:5432/relis_project" }, { runPrisma });
+    await runMigrate(
+      "project",
+      { PROJECT_DATABASE_URL: "postgresql://u:p@localhost:5432/relis_project" },
+      { runPrisma },
+    );
 
     const [args] = runPrisma.mock.calls[0];
     expect(args).toEqual(["migrate", "deploy", "--config", expect.stringContaining(path.join("prisma", "project"))]);
@@ -152,7 +158,11 @@ describe("runMigrate (in-process, injected Prisma runner — simulated downstrea
   it("propagates a nonzero exit code from a failed downstream migration", async () => {
     const runPrisma = vi.fn().mockResolvedValue(7);
 
-    const exitCode = await runMigrate("control", { CONTROL_DATABASE_URL: "postgresql://u:p@localhost:5432/c" }, { runPrisma });
+    const exitCode = await runMigrate(
+      "control",
+      { CONTROL_DATABASE_URL: "postgresql://u:p@localhost:5432/c" },
+      { runPrisma },
+    );
 
     expect(exitCode).toBe(7);
   });

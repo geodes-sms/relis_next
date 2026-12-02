@@ -86,7 +86,6 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[migration/control-prisma/apply-migration.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is " +
       "reachable) in this environment. Real migration-application evidence was NOT produced by this run; this is a " +
@@ -104,7 +103,11 @@ const PROJECT_TEST_DB_NAME = "relis_project_apply_migration_test";
 const EPHEMERAL_PORTS = { NGINX_HTTP_PORT: "0", MAILHOG_UI_PORT: "0", SEAWEEDFS_S3_PORT: "0" };
 
 describe.runIf(dockerAvailable)("Control schema migration — apply to a disposable PostgreSQL database", () => {
-  const project: ComposeProject = { projectName: uniqueProjectName("relis-control-migrate"), composeFile, cwd: repoRoot };
+  const project: ComposeProject = {
+    projectName: uniqueProjectName("relis-control-migrate"),
+    composeFile,
+    cwd: repoRoot,
+  };
   const composeEnv = { POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, PROJECT_TEST_DB_NAME, ...EPHEMERAL_PORTS };
 
   let baselineVolumeNames: string[] = [];
@@ -113,7 +116,9 @@ describe.runIf(dockerAvailable)("Control schema migration — apply to a disposa
 
   /** Every call site in this file goes through here — see the file header for why `{ env: composeEnv }` is required. */
   async function psql(database: string, sql: string): Promise<SpawnResult> {
-    return composeExec(project, "postgres", ["psql", "-U", POSTGRES_USER, "-d", database, "-tAc", sql], { env: composeEnv });
+    return composeExec(project, "postgres", ["psql", "-U", POSTGRES_USER, "-d", database, "-tAc", sql], {
+      env: composeEnv,
+    });
   }
 
   beforeAll(async () => {
@@ -131,7 +136,10 @@ describe.runIf(dockerAvailable)("Control schema migration — apply to a disposa
     // provisioning anything — on failure.
     assertProvisioningSafety(resolved, baselineVolumeNames);
 
-    const up = await composeUp(project, composeEnv, ["postgres", "migrate-control"], { build: true, timeoutMs: 300000 });
+    const up = await composeUp(project, composeEnv, ["postgres", "migrate-control"], {
+      build: true,
+      timeoutMs: 300000,
+    });
     if (up.exitCode !== 0) {
       throw new Error(`docker compose up failed (exit ${up.exitCode}):\n${up.stdout}\n${up.stderr}`);
     }
@@ -164,8 +172,10 @@ describe.runIf(dockerAvailable)("Control schema migration — apply to a disposa
           outcome.volumesRequiringManualInspection.map((v) => `${v.name} (${v.reason})`).join("; "),
       );
     }
-    if (remainingLabeled.length > 0) problems.push(`volumes still labelled for this project after cleanup: ${remainingLabeled.join(", ")}`);
-    if (destroyedPreexisting.length > 0) problems.push(`pre-existing volumes no longer present (MUST NOT happen): ${destroyedPreexisting.join(", ")}`);
+    if (remainingLabeled.length > 0)
+      problems.push(`volumes still labelled for this project after cleanup: ${remainingLabeled.join(", ")}`);
+    if (destroyedPreexisting.length > 0)
+      problems.push(`pre-existing volumes no longer present (MUST NOT happen): ${destroyedPreexisting.join(", ")}`);
 
     if (problems.length > 0) {
       throw new Error(`Cleanup did not complete correctly:\n- ${problems.join("\n- ")}`);
@@ -258,13 +268,17 @@ describe.runIf(dockerAvailable)("Control schema migration — apply to a disposa
     const controlOnlyTables = ["users", "projects", "memberships", "invitations", "audit_events"];
     for (const table of controlOnlyTables) {
       const result = await psql(PROJECT_TEST_DB_NAME, `SELECT to_regclass('public.${table}') IS NULL;`);
-      expect(result.stdout.trim(), `Control table "${table}" leaked into the project database — stderr: ${result.stderr}`).toBe("t");
+      expect(
+        result.stdout.trim(),
+        `Control table "${table}" leaked into the project database — stderr: ${result.stderr}`,
+      ).toBe("t");
     }
   });
 });
 
-describe.skipIf(dockerAvailable)("Control schema migration — apply to a disposable PostgreSQL database (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("Control schema migration — apply to a disposable PostgreSQL database (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

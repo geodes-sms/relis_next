@@ -107,7 +107,7 @@ describe("apps/api real startup (dist/main.js)", () => {
     expect(healthResponse.status).toBe(200);
     await expect(healthResponse.json()).resolves.toEqual({
       status: "ok",
-      message: "Bienvenue dans le nouveau ReLiS",
+      message: "Welcome to ReLiS",
       service: "api",
     });
 

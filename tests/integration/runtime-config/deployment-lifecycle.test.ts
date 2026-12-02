@@ -416,8 +416,10 @@ describe("startAndSupervise (real, harmless local subprocesses — no applicatio
     }, 15000);
 
     it("is idempotent under repeated shutdown requests: cleanup runs exactly once and both calls resolve identically", async () => {
-      const { spawnFn, pidFrom } = makeCapturingSpawnFn();
-      const wrapperArgs = [wrapperPath];
+      const { spawnFn, pidFrom } = makeCapturingSpawnFnWithIpc();
+      // Force escalation on every OS: a cooperative POSIX shutdown can
+      // legitimately avoid killFn altogether, unlike Windows tree cleanup.
+      const wrapperArgs = [wrapperPath, "--ignore-shutdown", "--detach-child"];
       const killFn = vi.fn(realKill);
 
       const supervisor = startAndSupervise(
@@ -425,10 +427,12 @@ describe("startAndSupervise (real, harmless local subprocesses — no applicatio
         { spawnFn, killFn, gracePeriodMs: 3000 },
       );
 
-      await waitUntil(() => pidFrom(wrapperArgs, "CHILD_PID") !== undefined);
+      expect(await waitUntil(() => pidFrom(wrapperArgs, "WRAPPER_READY") !== undefined)).toBe(true);
       const wrapperPid = pidFrom(wrapperArgs, "WRAPPER_PID");
       const grandchildPid = pidFrom(wrapperArgs, "CHILD_PID");
       stragglers.push(wrapperPid!, grandchildPid!);
+      expect(isAlive(wrapperPid)).toBe(true);
+      expect(isAlive(grandchildPid)).toBe(true);
 
       const [exitCodeA, exitCodeB] = await Promise.all([
         supervisor.requestShutdown("SIGTERM"),

@@ -3,8 +3,20 @@
 // Not exported from this package's index.ts directly.
 
 import type { PrismaClient } from "../../generated/control-client/client.js";
-import { isForeignKeyConstraintError, isUniqueConstraintError, sanitizeUnexpectedError, withSanitizedErrors } from "./errors.js";
-import type { AddMemberInput, AddMemberResult, ChangeMemberRoleResult, MembershipRecord, MembershipRepository, RemoveMemberResult } from "./types.js";
+import {
+  isForeignKeyConstraintError,
+  isUniqueConstraintError,
+  sanitizeUnexpectedError,
+  withSanitizedErrors,
+} from "./errors.js";
+import type {
+  AddMemberInput,
+  AddMemberResult,
+  ChangeMemberRoleResult,
+  MembershipRecord,
+  MembershipRepository,
+  RemoveMemberResult,
+} from "./types.js";
 
 type MembershipRow = {
   id: string;
@@ -74,7 +86,9 @@ export function createMembershipRepository(prisma: PrismaClient): MembershipRepo
           // lookup is its OWN failure point (e.g. the connection drops
           // between the two calls) — wrapped so that failure is
           // sanitized too, not merely the original `create()` error.
-          const projectExists = await withSanitizedErrors(() => prisma.project.findUnique({ where: { id: input.projectId }, select: { id: true } }));
+          const projectExists = await withSanitizedErrors(() =>
+            prisma.project.findUnique({ where: { id: input.projectId }, select: { id: true } }),
+          );
           return { ok: false, error: { type: projectExists ? "user_not_found" : "project_not_found" } };
         }
         throw sanitizeUnexpectedError(caught);
@@ -101,7 +115,10 @@ export function createMembershipRepository(prisma: PrismaClient): MembershipRepo
           // that it is the protected Owner membership.
           return { ok: false, error: { type: "cannot_remove_owner" } };
         }
-        const row = await prisma.membership.findUniqueOrThrow({ where: { id: membershipId }, select: MEMBERSHIP_SELECT });
+        const row = await prisma.membership.findUniqueOrThrow({
+          where: { id: membershipId },
+          select: MEMBERSHIP_SELECT,
+        });
         return { ok: true, membership: toMembershipRecord(row) };
       } catch (caught) {
         throw sanitizeUnexpectedError(caught);
@@ -122,7 +139,10 @@ export function createMembershipRepository(prisma: PrismaClient): MembershipRepo
           if (!existing) return { ok: false, error: { type: "membership_not_found" } };
           return { ok: false, error: { type: "cannot_change_owner_role" } };
         }
-        const row = await prisma.membership.findUniqueOrThrow({ where: { id: membershipId }, select: MEMBERSHIP_SELECT });
+        const row = await prisma.membership.findUniqueOrThrow({
+          where: { id: membershipId },
+          select: MEMBERSHIP_SELECT,
+        });
         return { ok: true, membership: toMembershipRecord(row) };
       } catch (caught) {
         throw sanitizeUnexpectedError(caught);

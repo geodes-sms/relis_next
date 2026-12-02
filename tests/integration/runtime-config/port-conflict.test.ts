@@ -34,9 +34,7 @@ describe("checkPortConflicts (in-process, pure)", () => {
 
   it("still reports an individual config error normally when one side is independently invalid", () => {
     expect(() => checkPortConflicts({ API_PORT: "not-a-number" }, { WEB_PORT: "3000" })).toThrow();
-    expect(() => checkPortConflicts({ API_PORT: "not-a-number" }, { WEB_PORT: "3000" })).not.toThrow(
-      PortConflictError,
-    );
+    expect(() => checkPortConflicts({ API_PORT: "not-a-number" }, { WEB_PORT: "3000" })).not.toThrow(PortConflictError);
   });
 
   it("produces a safe diagnostic naming both variables and the network category", () => {

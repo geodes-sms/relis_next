@@ -2,7 +2,7 @@
 # its own node_modules/dist inside the build (pnpm install + the
 # @relis/config build step), instead of accidentally baking in whatever
 # happens to exist on the host checkout. See
-# docs/architecture/docker-compose-stack.md.
+# docs/local-stack.md.
 
 node_modules
 **/node_modules
@@ -19,3 +19,9 @@ coverage
 .env
 .env.*
 !.env.example
+
+# Host-only quality evidence and generated clients are rebuilt in each image.
+artifacts
+test-results
+playwright-report
+packages/database/generated

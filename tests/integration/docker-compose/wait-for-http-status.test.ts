@@ -96,7 +96,9 @@ describe("waitForHttpStatus", () => {
       res.end("still not ready");
     });
 
-    await expect(waitForHttpStatus(activeServer.url, (status) => status === 200, 2500)).rejects.toThrow(/last observed status: 503/i);
+    await expect(waitForHttpStatus(activeServer.url, (status) => status === 200, 2500)).rejects.toThrow(
+      /last observed status: 503/i,
+    );
   });
 
   it("is BOUNDED by timeoutMs even when a single request hangs and never responds at all", async () => {

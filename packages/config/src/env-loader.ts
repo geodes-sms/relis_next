@@ -38,12 +38,9 @@ function candidateFiles(mode: RuntimeMode, cwd: string): string[] {
   // mode (only the generic .env.local is skipped there, since tests should
   // produce the same results for everyone regardless of a developer's
   // local overrides).
-  const tiers = [
-    `.env.${mode}.local`,
-    mode !== "test" ? ".env.local" : null,
-    `.env.${mode}`,
-    ".env",
-  ].filter((file): file is string => file !== null);
+  const tiers = [`.env.${mode}.local`, mode !== "test" ? ".env.local" : null, `.env.${mode}`, ".env"].filter(
+    (file): file is string => file !== null,
+  );
 
   const files: string[] = [];
   const seen = new Set<string>();
@@ -202,7 +199,9 @@ export function loadEnvFiles(mode: RuntimeMode, cwd: string = process.cwd()): vo
  */
 export function resolveRuntimeMode(rawNodeEnv: string | undefined, fallback: RuntimeMode = "development"): RuntimeMode {
   if (rawNodeEnv === undefined) return fallback;
-  return rawNodeEnv === "production" || rawNodeEnv === "test" || rawNodeEnv === "development" ? rawNodeEnv : "development";
+  return rawNodeEnv === "production" || rawNodeEnv === "test" || rawNodeEnv === "development"
+    ? rawNodeEnv
+    : "development";
 }
 
 const VALID_RUNTIME_MODES: readonly RuntimeMode[] = ["development", "test", "production"];

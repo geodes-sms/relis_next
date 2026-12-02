@@ -8,7 +8,7 @@ import { composeConfigQuiet, isDockerAvailableSync, type ComposeProject, uniqueP
 // without starting any container and without printing resolved
 // development-only placeholder values (POSTGRES_PASSWORD, SeaweedFS
 // credentials, etc.) to the test report — see
-// docs/architecture/docker-compose-stack.md and this sub-issue's
+// docs/local-stack.md and this sub-issue's
 // acceptance criterion "Compose configuration resolves without missing
 // references or conflicting host ports."
 //
@@ -25,7 +25,6 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/compose-config.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is reachable) " +
       "in this environment. Static config validation was not performed; this is a reported blocker, not a pass.",
@@ -48,8 +47,9 @@ describe.runIf(dockerAvailable)("docker compose config", () => {
   });
 });
 
-describe.skipIf(dockerAvailable)("docker compose config (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("docker compose config (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

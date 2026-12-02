@@ -25,7 +25,7 @@ import {
 // This file also explicitly asserts the documented limitation this
 // sub-issue calls out: apps/api's existing GET /health and GET /ready do
 // NOT detect a PostgreSQL outage, because apps/api has no database
-// dependency in its code today (docs/architecture/local-stack-inventory.md
+// dependency in its code today (https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/local-stack-inventory.md
 // §7) — that is expected, current behavior, not a bug introduced here,
 // and this test proves it rather than merely asserting it in prose.
 //
@@ -39,7 +39,6 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/dependency-unavailable.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is reachable) " +
       "in this environment. This case was not executed; this is a reported blocker, not a pass.",
@@ -136,8 +135,9 @@ describe.runIf(dockerAvailable)("dependency unavailable (postgres stopped)", () 
   });
 });
 
-describe.skipIf(dockerAvailable)("dependency unavailable (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("dependency unavailable (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

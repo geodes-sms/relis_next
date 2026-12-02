@@ -1,11 +1,5 @@
 import { serve } from "@hono/node-server";
-import {
-  ConfigValidationError,
-  loadApiConfig,
-  loadEnvFiles,
-  resolveRuntimeMode,
-  type ApiConfig,
-} from "@relis/config";
+import { ConfigValidationError, loadApiConfig, loadEnvFiles, resolveRuntimeMode, type ApiConfig } from "@relis/config";
 import { createApp } from "./app.js";
 
 function loadValidatedConfig(): ApiConfig {

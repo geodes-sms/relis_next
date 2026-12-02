@@ -10,7 +10,7 @@ import {
 } from "@relis/test-utils";
 
 // Repository-hygiene half of the disposable-persistence work (see
-// docs/architecture/docker-compose-stack.md "Persistence, lifecycle, and
+// docs/local-stack.md "Persistence, lifecycle, and
 // reset"): the local stack's data and real environment files must never
 // become tracked repository artifacts, while committed development
 // configuration and fixtures must stay tracked.
@@ -83,7 +83,7 @@ const MUST_NOT_BE_IGNORED = [
   "tests/fixtures/docker-compose/persistence-fixtures.ts",
   "tests/integration/docker-compose/persistence.test.ts",
   "packages/test-utils/src/docker-compose.ts",
-  "docs/architecture/docker-compose-stack.md",
+  "docs/local-stack.md",
   // A .gitkeep must remain possible inside each ignored storage/
   // directory, proving those rules exclude generated content without
   // making the directory itself un-committable.
@@ -98,7 +98,6 @@ const MUST_NOT_BE_IGNORED = [
 const gitAvailable = await isGitRepository(repoRoot);
 
 if (!gitAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/persistence-ignore-rules.test.ts] SKIPPED: this directory is not a Git work tree (or the `git` " +
       "CLI is unavailable), so no ignore rule could be evaluated. This is a reported blocker, not a pass.",
@@ -139,9 +138,12 @@ describe.runIf(gitAvailable)("disposable stack data stays out of version control
   });
 
   it("tracks no generated database, object-storage, or build artifact", () => {
-    const generatedArtifactPattern = /(^|\/)(node_modules|\.next|dist|coverage|test-results|playwright-report|blob-report)(\/|$)/;
+    const generatedArtifactPattern =
+      /(^|\/)(node_modules|\.next|dist|coverage|test-results|playwright-report|blob-report)(\/|$)/;
     const storageDataPattern = /^storage\/(uploads|exports|temp)\//;
-    const offenders = trackedFiles.filter((file) => generatedArtifactPattern.test(file) || storageDataPattern.test(file));
+    const offenders = trackedFiles.filter(
+      (file) => generatedArtifactPattern.test(file) || storageDataPattern.test(file),
+    );
     expect(offenders, "a generated artifact appears to be committed").toEqual([]);
   });
 
@@ -172,8 +174,9 @@ describe.runIf(gitAvailable)("disposable stack data stays out of version control
   });
 });
 
-describe.skipIf(gitAvailable)("disposable stack data stays out of version control (blocked)", () => {
-  it("is a reported blocker, not executed, when Git is unavailable", () => {
-    expect(gitAvailable).toBe(false);
+if (!gitAvailable)
+  describe("disposable stack data stays out of version control (blocked)", () => {
+    it("is a reported blocker, not executed, when Git is unavailable", () => {
+      expect(gitAvailable).toBe(false);
+    });
   });
-});

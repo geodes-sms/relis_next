@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { execSync } from "node:child_process";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -197,7 +197,10 @@ describe("tooling/scripts/deploy.mjs: real subprocess — invalid configuration 
   });
 
   it("forwards the exact resolved CONTROL_DATABASE_URL (from a file) to the real migration step's first spawn", async () => {
-    writeManaged(path.join(databaseDir, ".env"), "CONTROL_DATABASE_URL=postgresql://u:p@localhost:5432/from_file_e2e\n");
+    writeManaged(
+      path.join(databaseDir, ".env"),
+      "CONTROL_DATABASE_URL=postgresql://u:p@localhost:5432/from_file_e2e\n",
+    );
 
     const result = await runToCompletion(
       "node",

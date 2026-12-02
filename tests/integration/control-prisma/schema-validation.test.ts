@@ -24,7 +24,12 @@ const repoRoot = path.resolve(here, "../../..");
 const databaseDir = path.join(repoRoot, "packages", "database");
 const controlDir = path.join(databaseDir, "prisma", "control");
 const projectSchemaPath = path.join(databaseDir, "prisma", "project", "schema.prisma");
-const prismaBin = path.join(databaseDir, "node_modules", ".bin", process.platform === "win32" ? "prisma.CMD" : "prisma");
+const prismaBin = path.join(
+  databaseDir,
+  "node_modules",
+  ".bin",
+  process.platform === "win32" ? "prisma.CMD" : "prisma",
+);
 const generatedClientDir = path.join(databaseDir, "generated", "control-client");
 
 async function runPrisma(args: string[]): Promise<SpawnResult> {
@@ -68,7 +73,13 @@ describe("Control schema validation and client generation (no database required)
 
   it("the Control schema defines no project-runtime domain models (papers/screening/QA/extraction)", () => {
     const controlSchemaSource = readFileSync(path.join(controlDir, "schema.prisma"), "utf8");
-    for (const forbidden of ["model Paper", "model Screening", "model QualityAssessment", "model Extraction", "model Classification"]) {
+    for (const forbidden of [
+      "model Paper",
+      "model Screening",
+      "model QualityAssessment",
+      "model Extraction",
+      "model Classification",
+    ]) {
       expect(controlSchemaSource).not.toContain(forbidden);
     }
   });

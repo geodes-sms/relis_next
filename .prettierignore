@@ -1,0 +1,12 @@
+**/node_modules/
+**/dist/
+**/.next/
+**/coverage/
+**/next-env.d.ts
+packages/database/generated/
+pnpm-lock.yaml
+artifacts/
+test-results/
+playwright-report/
+# Fixtures may depend on whitespace.
+tests/fixtures/

@@ -1,45 +1,10 @@
-# Local Docker Compose stack for ReLiS — ONE documented startup command
-# for the seven service responsibilities required by this sub-issue (see
-# docs/architecture/docker-compose-stack.md for prerequisites, endpoints,
-# shutdown, and honest limitations; docs/architecture/local-stack-inventory.md
-# for the application startup contracts this stack reuses unchanged):
-#
-#   1. apps/web   (Next.js, existing `dev` command)
-#   2. apps/api   (Hono, existing `dev` command)
-#   3. apps/worker (existing `dev` command — tsx watch; logs and stays
-#      alive, does NOT process jobs — see worker/worker-related comments
-#      below and the inventory doc §3.3/§7)
-#   4. postgres   (one server, two disposable databases: Control DB +
-#      project-test target — provisioned via migrate-control/migrate-project)
-#   5. nginx      (the only published entry point for web + API)
-#   6. storage    (SeaweedFS, S3-compatible endpoint — no application
-#      adapter exists yet; this provisions the infrastructure only)
-#   7. mailhog    (local mail capture — prescribed by
-#      context/project-structure.md's docker/mailhog/ entry; no
-#      application mail adapter exists yet either)
-#
-# This stack is local-development only: no production target, no TLS, no
-# CI wiring, no business schema, no queue consumer, no storage/mail
-# adapter. The background-job backend (pg-boss vs. BullMQ) remains
-# undecided — apps/worker's dev command here is the same idle process
-# described in the inventory doc; running it in Compose is not evidence
-# of job processing, and no Redis (or any BullMQ-only dependency) is
-# added.
-#
-# Startup:  docker compose up --build
-# Shutdown: docker compose -p relis -f docker-compose.yml down --remove-orphans
-#             -> removes containers/network, KEEPS both named volumes and
-#                all local data; `up -d` afterward recreates with data
-#                intact.
-# Reset:    docker compose -p relis -f docker-compose.yml down --volumes --remove-orphans
-#             -> ALSO deletes this project's postgres-data and
-#                storage-data volumes. Irreversible: both logical
-#                databases and every stored object at once. No backup
-#                exists. Never part of ordinary startup, and never a
-#                broad `docker ... prune` (that reaches other projects).
-# Full lifecycle table, persistence inventory, and clean-recreation
-# steps: docs/architecture/docker-compose-stack.md
-#        ("Persistence, lifecycle, and reset").
+# Local development stack: web, API, worker, PostgreSQL, nginx, storage, mail,
+# and two one-shot migration services. See docs/local-stack.md.
+# Startup: docker compose up --build -d
+# Shutdown: docker compose down --remove-orphans (preserves named volumes).
+# --volumes deletes both logical databases and all stored objects.
+# Development commands only; no TLS or production release packaging.
+# The worker has no queue consumer; mail/storage have no application adapters.
 
 networks:
   relis:
@@ -52,8 +17,7 @@ networks:
 # external volume would be a pre-existing resource outside this stack's
 # lifecycle, and a fixed name would make every project collide on the
 # same data. No host path and no production endpoint is involved.
-# See docs/architecture/docker-compose-stack.md "Persistence, lifecycle,
-# and reset" for what each holds and what a reset destroys.
+# See docs/local-stack.md "Persistence and reset" for what each holds and what a reset destroys.
 volumes:
   # The whole PostgreSQL cluster: BOTH logical databases (the Control DB
   # and the project-test target) plus server-wide state. One server, one
@@ -69,7 +33,7 @@ services:
   # ---------------------------------------------------------------------
   # PostgreSQL: one server, two disposable local databases (Control DB +
   # project-test target). Not published to the host — see
-  # docs/architecture/docker-compose-stack.md for how to reach it when a
+  # docs/local-stack.md for how to reach it when a
   # documented development endpoint is genuinely needed (docker compose
   # exec).
   # ---------------------------------------------------------------------
@@ -90,7 +54,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -135,10 +99,10 @@ services:
 
   # ---------------------------------------------------------------------
   # apps/api (Hono). Binds API_HOST=0.0.0.0 by default (already
-  # container-to-container compatible — inventory doc §3.1). Its port is
+  # container-to-container compatible). Its port is
   # never published to the host: reachable only via nginx's /api/ prefix.
   # No depends_on a database: apps/api does not connect to one today
-  # (inventory doc §3.1/§7) — not invented here.
+  # and therefore has no database readiness dependency.
   # ---------------------------------------------------------------------
   api:
     build:
@@ -166,8 +130,7 @@ services:
   # ---------------------------------------------------------------------
   # apps/web (Next.js dev). NEXT_PUBLIC_API_URL points at nginx's own
   # published port with an /api prefix — a browser-reachable address, NOT
-  # the internal "api" Compose hostname (see docs/architecture/
-  # docker-compose-stack.md "Internal vs. browser-public addresses").
+  # the internal "api" Compose hostname (see docs/local-stack.md).
   # Never published directly: reachable only through nginx.
   # ---------------------------------------------------------------------
   web:
@@ -193,10 +156,7 @@ services:
   # ---------------------------------------------------------------------
   # apps/worker (existing DEV command — tsx watch). start logs and exits;
   # dev's tsx watch supervisor stays alive after the same log-and-return.
-  # NEITHER mode processes jobs (no queue consumer exists — inventory doc
-  # §3.3/§7). No healthcheck: there is no real readiness signal to check,
-  # and fabricating one (e.g. "process is running") would not be evidence
-  # of job processing — see this task's explicit boundary on that point.
+  # Neither mode processes jobs. There is no job-readiness signal to probe.
   # ---------------------------------------------------------------------
   worker:
     build:
@@ -240,25 +200,13 @@ services:
     networks: [relis]
 
   # ---------------------------------------------------------------------
-  # Local mail capture. MailHog is prescribed by
-  # context/project-structure.md's docker/mailhog/ entry (not an open
-  # choice — see docs/architecture/local-stack-inventory.md §8). Only its
-  # web UI is published, as a documented development-only endpoint for
-  # inspecting captured mail; SMTP submission (1025) stays internal since
-  # no application mail adapter exists yet to submit through it.
-  # ---------------------------------------------------------------------
+  # Local mail capture. Only the web UI is published; SMTP stays internal.
   mailhog:
     image: mailhog/mailhog:v1.0.1
     ports:
       - "127.0.0.1:${MAILHOG_UI_PORT:-8025}:8025"
-    # No healthcheck: MailHog's official image is commonly built as a
-    # minimal/near-scratch Go binary with no shell or wget bundled, and
-    # that could not be confirmed without a registry pull in this
-    # environment (see docs/architecture/docker-compose-stack.md's "Known
-    # limitations"). Fabricating a healthcheck command that might simply
-    # fail with "not found" — and so be misread as "unhealthy" — would be
-    # worse than having none; readiness is instead polled from the test
-    # client's own side (see stack-smoke.test.ts).
+    # Readiness is polled externally by tests; this image has no configured
+    # shell-based healthcheck. See docs/local-stack.md.
     networks: [relis]
 
   # ---------------------------------------------------------------------
@@ -269,9 +217,7 @@ services:
   # gateway requires the development-only identity in
   # docker/storage/s3-identities.json (mounted read-only) for every
   # request — no anonymous access. No application storage adapter exists
-  # yet (inventory doc §6.3); this provisions the service only, per this
-  # task's explicit "service availability is separate from application
-  # integration" boundary.
+  # yet; this service provides development infrastructure only.
   # ---------------------------------------------------------------------
   storage:
     image: chrislusf/seaweedfs:3.71

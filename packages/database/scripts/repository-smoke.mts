@@ -60,8 +60,13 @@ async function seedGhostProject(pool: Pool, id: string, shortName: string, creat
 }
 
 async function readProjectProvisioningState(pool: Pool, id: string): Promise<string> {
-  const result = await pool.query('SELECT "provisioningState" FROM "projects" WHERE "id" = $1', [id]);
-  return result.rows[0]?.provisioningState as string;
+  const result = await pool.query<{ provisioningState: string }>(
+    'SELECT "provisioningState" FROM "projects" WHERE "id" = $1',
+    [id],
+  );
+  const state = result.rows[0]?.provisioningState;
+  if (typeof state !== "string") throw new Error("Expected a fixture project with provisioning state");
+  return state;
 }
 
 async function main(): Promise<void> {
@@ -74,15 +79,29 @@ async function main(): Promise<void> {
   try {
     // --- User repository ---
     const suffix = randomUUID().slice(0, 8);
-    const userA = await repos.users.createUser({ username: `smoke-user-a-${suffix}`, email: `smoke-user-a-${suffix}@example.test` });
-    record("create-user-success", userA.ok && userA.user.status === "ACTIVE" && userA.user.isApplicationAdministrator === false, userA);
+    const userA = await repos.users.createUser({
+      username: `smoke-user-a-${suffix}`,
+      email: `smoke-user-a-${suffix}@example.test`,
+    });
+    record(
+      "create-user-success",
+      userA.ok && userA.user.status === "ACTIVE" && userA.user.isApplicationAdministrator === false,
+      userA,
+    );
 
     if (userA.ok) {
       const dupEmail = await repos.users.createUser({ username: `smoke-user-a2-${suffix}`, email: userA.user.email });
       record("create-user-duplicate-email", !dupEmail.ok && dupEmail.error.type === "duplicate_email", dupEmail);
 
-      const dupUsername = await repos.users.createUser({ username: userA.user.username, email: `smoke-user-a3-${suffix}@example.test` });
-      record("create-user-duplicate-username", !dupUsername.ok && dupUsername.error.type === "duplicate_username", dupUsername);
+      const dupUsername = await repos.users.createUser({
+        username: userA.user.username,
+        email: `smoke-user-a3-${suffix}@example.test`,
+      });
+      record(
+        "create-user-duplicate-username",
+        !dupUsername.ok && dupUsername.error.type === "duplicate_username",
+        dupUsername,
+      );
     }
 
     const foundByEmail = userA.ok ? await repos.users.findUserByEmail(userA.user.email) : null;
@@ -102,10 +121,10 @@ async function main(): Promise<void> {
       "create-project-with-owner-success",
       Boolean(
         createProjectResult?.ok &&
-          createProjectResult.project.provisioningState === "PROVISIONING" &&
-          createProjectResult.ownerMembership.role === "PROJECT_OWNER" &&
-          createProjectResult.ownerMembership.status === "PENDING_PROVISIONING" &&
-          createProjectResult.ownerMembership.userId === creator?.id,
+        createProjectResult.project.provisioningState === "PROVISIONING" &&
+        createProjectResult.ownerMembership.role === "PROJECT_OWNER" &&
+        createProjectResult.ownerMembership.status === "PENDING_PROVISIONING" &&
+        createProjectResult.ownerMembership.userId === creator?.id,
       ),
       createProjectResult,
     );
@@ -116,7 +135,11 @@ async function main(): Promise<void> {
         shortName: createProjectResult.project.shortName,
         createdByUserId: creator.id,
       });
-      record("create-project-duplicate-short-name", !dupShortName.ok && dupShortName.error.type === "duplicate_short_name", dupShortName);
+      record(
+        "create-project-duplicate-short-name",
+        !dupShortName.ok && dupShortName.error.type === "duplicate_short_name",
+        dupShortName,
+      );
 
       const dupIdempotency = await repos.projects.createProjectWithOwner({
         title: "Duplicate Idempotency Key",
@@ -136,15 +159,29 @@ async function main(): Promise<void> {
       shortName: `smoke-project-orphan-${suffix}`,
       createdByUserId: "00000000-0000-0000-0000-000000000000",
     });
-    record("create-project-creator-not-found", !missingCreator.ok && missingCreator.error.type === "creator_not_found", missingCreator);
+    record(
+      "create-project-creator-not-found",
+      !missingCreator.ok && missingCreator.error.type === "creator_not_found",
+      missingCreator,
+    );
 
     // --- activateProject: success path ---
-    const activateSuccess = createProjectResult?.ok ? await repos.projects.activateProject(createProjectResult.project.id) : null;
-    record("activate-project-success", Boolean(activateSuccess?.ok && activateSuccess.project.provisioningState === "READY"), activateSuccess);
+    const activateSuccess = createProjectResult?.ok
+      ? await repos.projects.activateProject(createProjectResult.project.id)
+      : null;
+    record(
+      "activate-project-success",
+      Boolean(activateSuccess?.ok && activateSuccess.project.provisioningState === "READY"),
+      activateSuccess,
+    );
 
     // --- activateProject: not-found path ---
     const activateNotFound = await repos.projects.activateProject("00000000-0000-0000-0000-000000000000");
-    record("activate-project-not-found", !activateNotFound.ok && activateNotFound.error.type === "project_not_found", activateNotFound);
+    record(
+      "activate-project-not-found",
+      !activateNotFound.ok && activateNotFound.error.type === "project_not_found",
+      activateNotFound,
+    );
 
     // --- activateProject: TRUE TRANSACTION ROLLBACK proof ---
     // A "ghost" project (no owner membership at all, seeded via raw SQL
@@ -173,12 +210,32 @@ async function main(): Promise<void> {
     }
 
     // --- Membership repository ---
-    const member1 = creator ? await repos.users.createUser({ username: `smoke-member-1-${suffix}`, email: `smoke-member-1-${suffix}@example.test` }) : null;
+    const member1 = creator
+      ? await repos.users.createUser({
+          username: `smoke-member-1-${suffix}`,
+          email: `smoke-member-1-${suffix}@example.test`,
+        })
+      : null;
     const projectId = createProjectResult?.ok ? createProjectResult.project.id : null;
 
     const addMemberSuccess =
-      projectId && member1?.ok && creator ? await repos.memberships.addMember({ projectId, userId: member1.user.id, role: "REVIEWER", addedByUserId: creator.id }) : null;
-    record("add-member-success", Boolean(addMemberSuccess?.ok && addMemberSuccess.membership.role === "REVIEWER" && addMemberSuccess.membership.status === "ACTIVE"), addMemberSuccess);
+      projectId && member1?.ok && creator
+        ? await repos.memberships.addMember({
+            projectId,
+            userId: member1.user.id,
+            role: "REVIEWER",
+            addedByUserId: creator.id,
+          })
+        : null;
+    record(
+      "add-member-success",
+      Boolean(
+        addMemberSuccess?.ok &&
+        addMemberSuccess.membership.role === "REVIEWER" &&
+        addMemberSuccess.membership.status === "ACTIVE",
+      ),
+      addMemberSuccess,
+    );
 
     if (projectId && member1?.ok && creator) {
       const ownerRoleRejected = await repos.memberships.addMember({
@@ -188,10 +245,23 @@ async function main(): Promise<void> {
         userId: member1.user.id,
         addedByUserId: creator.id,
       });
-      record("add-member-owner-role-rejected", !ownerRoleRejected.ok && ownerRoleRejected.error.type === "owner_role_not_assignable", ownerRoleRejected);
+      record(
+        "add-member-owner-role-rejected",
+        !ownerRoleRejected.ok && ownerRoleRejected.error.type === "owner_role_not_assignable",
+        ownerRoleRejected,
+      );
 
-      const duplicateActive = await repos.memberships.addMember({ projectId, userId: member1.user.id, role: "VALIDATOR", addedByUserId: creator.id });
-      record("add-member-duplicate-active", !duplicateActive.ok && duplicateActive.error.type === "already_active_member", duplicateActive);
+      const duplicateActive = await repos.memberships.addMember({
+        projectId,
+        userId: member1.user.id,
+        role: "VALIDATOR",
+        addedByUserId: creator.id,
+      });
+      record(
+        "add-member-duplicate-active",
+        !duplicateActive.ok && duplicateActive.error.type === "already_active_member",
+        duplicateActive,
+      );
     }
 
     if (member1?.ok && creator) {
@@ -201,7 +271,11 @@ async function main(): Promise<void> {
         role: "GUEST",
         addedByUserId: creator.id,
       });
-      record("add-member-project-not-found", !projectNotFound.ok && projectNotFound.error.type === "project_not_found", projectNotFound);
+      record(
+        "add-member-project-not-found",
+        !projectNotFound.ok && projectNotFound.error.type === "project_not_found",
+        projectNotFound,
+      );
     }
 
     if (projectId && creator) {
@@ -211,29 +285,71 @@ async function main(): Promise<void> {
         role: "GUEST",
         addedByUserId: creator.id,
       });
-      record("add-member-user-not-found", !userNotFound.ok && userNotFound.error.type === "user_not_found", userNotFound);
+      record(
+        "add-member-user-not-found",
+        !userNotFound.ok && userNotFound.error.type === "user_not_found",
+        userNotFound,
+      );
     }
 
     // removeMember: cannot remove Owner
     if (createProjectResult?.ok && creator) {
-      const removeOwnerAttempt = await repos.memberships.removeMember(createProjectResult.ownerMembership.id, creator.id, "attempted removal");
-      record("remove-member-cannot-remove-owner", !removeOwnerAttempt.ok && removeOwnerAttempt.error.type === "cannot_remove_owner", removeOwnerAttempt);
+      const removeOwnerAttempt = await repos.memberships.removeMember(
+        createProjectResult.ownerMembership.id,
+        creator.id,
+        "attempted removal",
+      );
+      record(
+        "remove-member-cannot-remove-owner",
+        !removeOwnerAttempt.ok && removeOwnerAttempt.error.type === "cannot_remove_owner",
+        removeOwnerAttempt,
+      );
     }
 
     // removeMember: not found
-    const removeNotFound = creator ? await repos.memberships.removeMember("00000000-0000-0000-0000-000000000000", creator.id) : null;
-    record("remove-member-not-found", Boolean(removeNotFound && !removeNotFound.ok && removeNotFound.error.type === "membership_not_found"), removeNotFound);
+    const removeNotFound = creator
+      ? await repos.memberships.removeMember("00000000-0000-0000-0000-000000000000", creator.id)
+      : null;
+    record(
+      "remove-member-not-found",
+      Boolean(removeNotFound && !removeNotFound.ok && removeNotFound.error.type === "membership_not_found"),
+      removeNotFound,
+    );
 
     // changeMemberRole: success, then cannot-change-owner, then owner-role-rejected — use a SEPARATE member so remove-member-success below still has a target.
-    const member2 = creator ? await repos.users.createUser({ username: `smoke-member-2-${suffix}`, email: `smoke-member-2-${suffix}@example.test` }) : null;
-    const addMember2 = projectId && member2?.ok && creator ? await repos.memberships.addMember({ projectId, userId: member2.user.id, role: "GUEST", addedByUserId: creator.id }) : null;
+    const member2 = creator
+      ? await repos.users.createUser({
+          username: `smoke-member-2-${suffix}`,
+          email: `smoke-member-2-${suffix}@example.test`,
+        })
+      : null;
+    const addMember2 =
+      projectId && member2?.ok && creator
+        ? await repos.memberships.addMember({
+            projectId,
+            userId: member2.user.id,
+            role: "GUEST",
+            addedByUserId: creator.id,
+          })
+        : null;
 
     if (addMember2?.ok) {
       const changeRoleSuccess = await repos.memberships.changeMemberRole(addMember2.membership.id, "VALIDATOR");
-      record("change-member-role-success", changeRoleSuccess.ok && changeRoleSuccess.membership.role === "VALIDATOR", changeRoleSuccess);
+      record(
+        "change-member-role-success",
+        changeRoleSuccess.ok && changeRoleSuccess.membership.role === "VALIDATOR",
+        changeRoleSuccess,
+      );
 
-      const changeRoleToOwner = await repos.memberships.changeMemberRole(addMember2.membership.id, "PROJECT_OWNER" as never);
-      record("change-member-role-owner-role-rejected", !changeRoleToOwner.ok && changeRoleToOwner.error.type === "owner_role_not_assignable", changeRoleToOwner);
+      const changeRoleToOwner = await repos.memberships.changeMemberRole(
+        addMember2.membership.id,
+        "PROJECT_OWNER" as never,
+      );
+      record(
+        "change-member-role-owner-role-rejected",
+        !changeRoleToOwner.ok && changeRoleToOwner.error.type === "owner_role_not_assignable",
+        changeRoleToOwner,
+      );
 
       // Now remove member2 — proves remove-member-success before testing cannot-change-owner on the REAL owner membership.
       const removeMember2 = await repos.memberships.removeMember(addMember2.membership.id, creator?.id ?? "");
@@ -242,12 +358,20 @@ async function main(): Promise<void> {
 
     if (createProjectResult?.ok) {
       const changeOwnerRole = await repos.memberships.changeMemberRole(createProjectResult.ownerMembership.id, "GUEST");
-      record("change-member-role-cannot-change-owner", !changeOwnerRole.ok && changeOwnerRole.error.type === "cannot_change_owner_role", changeOwnerRole);
+      record(
+        "change-member-role-cannot-change-owner",
+        !changeOwnerRole.ok && changeOwnerRole.error.type === "cannot_change_owner_role",
+        changeOwnerRole,
+      );
     }
 
     const activeMembers = projectId ? await repos.memberships.listActiveMembers(projectId) : [];
     // Owner is PENDING_PROVISIONING→ACTIVE (activated above) + member1 (REVIEWER, still active) = 2; member2 was removed.
-    record("list-active-members", activeMembers.length === 2 && activeMembers.some((m) => m.role === "PROJECT_OWNER"), activeMembers);
+    record(
+      "list-active-members",
+      activeMembers.length === 2 && activeMembers.some((m) => m.role === "PROJECT_OWNER"),
+      activeMembers,
+    );
 
     // --- Project DB isolation: this script never touches PROJECT_DATABASE_URL at all — no code path here does. Asserted structurally by the outer test's own separate psql check, not duplicated here.
   } finally {
@@ -256,7 +380,6 @@ async function main(): Promise<void> {
   }
 
   const allOk = checks.every((c) => c.ok);
-  // eslint-disable-next-line no-console
   console.log(`REPO_SMOKE_RESULT:${JSON.stringify({ ok: allOk, checks })}`);
   process.exitCode = allOk ? 0 : 1;
 }

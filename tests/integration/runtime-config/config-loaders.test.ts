@@ -65,9 +65,7 @@ describe("@relis/config api schema", () => {
   });
 
   it("rejects a CORS origin carrying embedded credentials", () => {
-    expect(() => loadApiConfig({ API_CORS_ORIGIN: "http://user:pass@localhost:3000" })).toThrow(
-      ConfigValidationError,
-    );
+    expect(() => loadApiConfig({ API_CORS_ORIGIN: "http://user:pass@localhost:3000" })).toThrow(ConfigValidationError);
   });
 
   it("rejects a CORS origin with a path", () => {

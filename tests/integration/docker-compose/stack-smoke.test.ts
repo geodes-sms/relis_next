@@ -96,7 +96,6 @@ const TEST_BODY = Buffer.from(`relis compose smoke check ${new Date().toISOStrin
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/stack-smoke.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is reachable) " +
       "in this environment. No real container startup was verified; this is a reported blocker, not a pass.",
@@ -269,7 +268,7 @@ describe.runIf(dockerAvailable)("disposable stack smoke check", () => {
   it("runs the worker's existing dev process (tsx watch) and completes its config/startup path — not evidence of job processing", async () => {
     // "running" here is the tsx watch SUPERVISOR staying alive after the
     // wrapped script's own log-and-return (see docker-compose.yml's
-    // comment and docs/architecture/local-stack-inventory.md §3.3) — it
+    // comment and https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/local-stack-inventory.md §3.3) — it
     // is watcher liveness, not a job being processed. No queue consumer
     // is added or implied by this assertion.
     const status = await getContainerStatus(project, "worker");
@@ -334,8 +333,9 @@ describe.runIf(dockerAvailable)("disposable stack smoke check", () => {
   });
 });
 
-describe.skipIf(dockerAvailable)("disposable stack smoke check (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("disposable stack smoke check (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});

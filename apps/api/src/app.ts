@@ -25,7 +25,7 @@ export function createApp(config: ApiConfig) {
   app.get("/health", (c) => {
     return c.json({
       status: "ok",
-      message: "Bienvenue dans le nouveau ReLiS",
+      message: "Welcome to ReLiS",
       service: "api",
     });
   });

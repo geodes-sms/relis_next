@@ -1,0 +1,29 @@
+#!/bin/sh
+# ENG-007: inspect destination refs, including an explicit HEAD:main refspec.
+branch=$(git symbolic-ref --quiet --short HEAD) || {
+  echo "Push rejected: use a named feature branch, not detached HEAD." >&2
+  exit 1
+}
+remote_default=$(git symbolic-ref --quiet --short "refs/remotes/$1/HEAD" 2>/dev/null) || remote_default=
+remote_default=${remote_default#*/}
+case "$branch" in
+  main|master) echo "Push rejected: switch to a feature branch and create a PR." >&2; exit 1 ;;
+esac
+if [ -n "$remote_default" ] && [ "$branch" = "$remote_default" ]; then
+  echo "Push rejected: the default branch is protected; use a feature branch and PR." >&2
+  exit 1
+fi
+while read -r local_ref local_oid remote_ref remote_oid; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "Push rejected: direct updates or deletion of $remote_ref are forbidden. Create a PR." >&2
+      exit 1 ;;
+    refs/heads/*) ;;
+    *) echo "Push rejected: this workflow publishes feature branches only." >&2; exit 1 ;;
+  esac
+  if [ -n "$remote_default" ] && [ "$remote_ref" = "refs/heads/$remote_default" ]; then
+    echo "Push rejected: direct updates or deletion of the default branch are forbidden. Create a PR." >&2
+    exit 1
+  fi
+done
+exit 0

@@ -116,6 +116,8 @@ describe("apps/web real startup (scripts/run.mjs)", () => {
 
     const response = await fetch(`http://127.0.0.1:${port}/`);
     expect(response.status).toBe(200);
+    // Finish the response stream before afterEach stops its dev server.
+    expect(await response.text()).toContain("<title>ReLiS</title>");
   });
 });
 
@@ -151,12 +153,19 @@ describe("apps/web runtime mode validation", () => {
     const port = 3920;
     runningProcess = spawnLongRunning("node", ["scripts/run.mjs", "dev", "--webpack"], {
       cwd: webDir,
-      env: { ...process.env, NODE_ENV: "development", WEB_PORT: String(port), NEXT_PUBLIC_API_URL: "http://localhost:3001" },
+      env: {
+        ...process.env,
+        NODE_ENV: "development",
+        WEB_PORT: String(port),
+        NEXT_PUBLIC_API_URL: "http://localhost:3001",
+      },
     });
 
     await runningProcess.waitForOutput((combined) => /Ready in/i.test(combined), 45000);
     const response = await fetch(`http://127.0.0.1:${port}/`);
     expect(response.status).toBe(200);
+    // Finish the response stream before afterEach stops its dev server.
+    expect(await response.text()).toContain("<title>ReLiS</title>");
   });
 });
 
@@ -172,6 +181,8 @@ describe("apps/web CLI port override resolution", () => {
 
     const response = await fetch(`http://127.0.0.1:${port}/`);
     expect(response.status).toBe(200);
+    // Finish the response stream before afterEach stops its dev server.
+    expect(await response.text()).toContain("<title>ReLiS</title>");
   });
 
   it("rejects an invalid CLI --port override even when WEB_PORT is valid", async () => {
@@ -256,5 +267,7 @@ describe("apps/web CLI port override resolution", () => {
 
     const response = await fetch(`http://127.0.0.1:${port}/`);
     expect(response.status).toBe(200);
+    // Finish the response stream before afterEach stops its dev server.
+    expect(await response.text()).toContain("<title>ReLiS</title>");
   });
 });

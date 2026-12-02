@@ -1,5 +1,5 @@
 // Canonical project role enum — user-approved in
-// docs/architecture/control-database-role-decision.md §3.1/§4.
+// https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-role-decision.md §3.1/§4.
 // `PROJECT_OWNER` replaces guide 15's `PROJECT_ADMIN`; it is not an
 // additional sixth value.
 //
@@ -12,4 +12,10 @@
 // consumer's type-checking surface at all.
 export type ProjectRole = "PROJECT_OWNER" | "PROJECT_MANAGER" | "REVIEWER" | "VALIDATOR" | "GUEST";
 
-export const PROJECT_ROLES = ["PROJECT_OWNER", "PROJECT_MANAGER", "REVIEWER", "VALIDATOR", "GUEST"] as const satisfies readonly ProjectRole[];
+export const PROJECT_ROLES = [
+  "PROJECT_OWNER",
+  "PROJECT_MANAGER",
+  "REVIEWER",
+  "VALIDATOR",
+  "GUEST",
+] as const satisfies readonly ProjectRole[];

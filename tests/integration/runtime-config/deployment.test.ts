@@ -170,7 +170,7 @@ describe("startAndSupervise (in-process, injected fake child processes — simul
 
     const { exitPromise, requestShutdown } = startAndSupervise(services, { spawnFn });
 
-    requestShutdown("SIGTERM");
+    await requestShutdown("SIGTERM");
 
     expect(childA.kill).toHaveBeenCalledWith("SIGTERM");
     expect(childB.kill).toHaveBeenCalledWith("SIGTERM");

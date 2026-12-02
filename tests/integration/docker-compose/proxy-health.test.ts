@@ -52,7 +52,6 @@ const composeFile = path.join(repoRoot, "docker-compose.yml");
 const dockerAvailable = isDockerAvailableSync();
 
 if (!dockerAvailable) {
-  // eslint-disable-next-line no-console
   console.warn(
     "[docker-compose/proxy-health.test.ts] SKIPPED: the `docker` CLI is not available (or no daemon is reachable) " +
       "in this environment. Proxy health/readiness behavior was not verified; this is a reported blocker, not a pass.",
@@ -100,7 +99,11 @@ describe.runIf(dockerAvailable)("nginx proxy health/readiness", () => {
     if (up.exitCode !== 0) {
       throw new Error(`docker compose up failed (exit ${up.exitCode}):\n${up.stdout}\n${up.stderr}`);
     }
-    await Promise.all([waitForHealthy(project, "api"), waitForHealthy(project, "web"), waitForHealthy(project, "nginx")]);
+    await Promise.all([
+      waitForHealthy(project, "api"),
+      waitForHealthy(project, "web"),
+      waitForHealthy(project, "nginx"),
+    ]);
   }, 300000);
 
   afterAll(async () => {
@@ -229,7 +232,11 @@ describe.runIf(dockerAvailable)("nginx proxy health/readiness", () => {
     // `docker compose start api`; this test proves RECOVERY is actually
     // observable through the proxy, bounded, rather than assuming the
     // restart alone is sufficient evidence.
-    const health = await waitForHttpStatus(`http://127.0.0.1:${nginxPort}/api/health`, (status) => status === 200, 30000);
+    const health = await waitForHttpStatus(
+      `http://127.0.0.1:${nginxPort}/api/health`,
+      (status) => status === 200,
+      30000,
+    );
     const healthBody = (await health.json()) as { status: string };
     expect(healthBody.status).toBe("ok");
 
@@ -240,8 +247,9 @@ describe.runIf(dockerAvailable)("nginx proxy health/readiness", () => {
   });
 });
 
-describe.skipIf(dockerAvailable)("nginx proxy health/readiness (blocked)", () => {
-  it("is a reported blocker, not executed, when Docker is unavailable", () => {
-    expect(dockerAvailable).toBe(false);
+if (!dockerAvailable)
+  describe("nginx proxy health/readiness (blocked)", () => {
+    it("is a reported blocker, not executed, when Docker is unavailable", () => {
+      expect(dockerAvailable).toBe(false);
+    });
   });
-});
