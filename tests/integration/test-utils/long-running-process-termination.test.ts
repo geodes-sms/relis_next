@@ -55,6 +55,9 @@ describe(`long-running process tree cleanup on ${process.platform}`, () => {
     const wrapper = spawnLongRunning(process.execPath, [path.join(fixtures, "runtime-config/harmless-wrapper.mjs")]);
     running.push(wrapper);
     await wrapper.waitForOutput((text) => /WRAPPER_READY:\d+/.test(text) && /\nPID:\d+/.test(text));
+    const spawnedPid = wrapper.child.pid;
+    if (spawnedPid === undefined) throw new Error("Wrapper did not expose its spawned PID");
+    ownedPids.push(spawnedPid);
     const wrapperPid = pidFrom(wrapper.stdout(), "WRAPPER_PID");
     const grandchildPid = pidFrom(wrapper.stdout(), "CHILD_PID");
     expect(alive(wrapperPid)).toBe(true);
@@ -66,7 +69,10 @@ describe(`long-running process tree cleanup on ${process.platform}`, () => {
     });
     await Promise.all([wrapper.stop(), wrapper.stop()]);
     expect(streamsClosed).toBe(true);
-    expect(alive(wrapperPid)).toBe(false);
+    expect(alive(spawnedPid)).toBe(false);
+    // The shell's descendants can remain visible briefly while the OS
+    // reaps them, even after they exit and close their inherited pipes.
+    expect(await gone(wrapperPid)).toBe(true);
     expect(await gone(grandchildPid)).toBe(true);
     expect(alive(bystanderPid)).toBe(true);
   });
