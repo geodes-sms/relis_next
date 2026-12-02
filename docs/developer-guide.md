@@ -63,6 +63,12 @@ checks cannot establish runtime authorization or transaction correctness. Tests
 use typed promise/error handling and deterministic boundary fakes; see
 [testing](testing.md).
 
+The typed-lint regression probes replace a file's text repeatedly and run under
+`CI=true` even locally. Their harness explicitly disables the parser's automatic
+single-run inference so types are refreshed between snippets; production CLI
+linting retains its normal optimization. See
+[parser program management](https://typescript-eslint.io/packages/parser/#disallowautomaticsingleruninference).
+
 ## Branches and pull requests
 
 Changes are delivered on a named feature branch with a PR. Review the working
