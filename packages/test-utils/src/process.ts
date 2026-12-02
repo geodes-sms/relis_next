@@ -139,7 +139,7 @@ export function runToCompletion(
         reject(
           new Error(
             `Process timed out after ${timeoutMs}ms and could NOT be confirmed terminated within ` +
-              `${KILL_GRACE_MS}ms afterward: ${command} ${args.join(" ")}\n` +
+              `${KILL_GRACE_MS}ms afterward: ${command} ${args.join(" ")}\nSPAWNED_PID:${child.pid}\n` +
               `stdout (captured before the kill):\n${stdout}\nstderr (captured before the kill):\n${stderr}`,
           ),
         );
@@ -173,7 +173,7 @@ export function runToCompletion(
         // out" outcome, not a termination-confirmation failure.
         reject(
           new Error(
-            `Process timed out after ${timeoutMs}ms: ${command} ${args.join(" ")}\n` +
+            `Process timed out after ${timeoutMs}ms: ${command} ${args.join(" ")}\nSPAWNED_PID:${child.pid}\n` +
               `stdout (captured before the kill):\n${stdout}\nstderr (captured before the kill):\n${stderr}`,
           ),
         );

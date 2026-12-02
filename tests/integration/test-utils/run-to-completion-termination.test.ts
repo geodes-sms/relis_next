@@ -59,8 +59,8 @@ async function waitUntilPidGone(pid: number, timeoutMs = 5000): Promise<boolean>
   return !isPidAlive(pid);
 }
 
-function extractPid(output: string, label: "WRAPPER_PID" | "CHILD_PID" | "PID"): number {
-  const match = new RegExp(`${label}:(\\d+)`).exec(output);
+function extractPid(output: string, label: "SPAWNED_PID" | "WRAPPER_PID" | "CHILD_PID" | "PID"): number {
+  const match = new RegExp(`^${label}:(\\d+)`, "m").exec(output);
   if (!match) {
     throw new Error(`Could not find ${label}:<pid> in captured output:\n${output}`);
   }
@@ -96,22 +96,25 @@ describe(`runToCompletion termination (exercised on process.platform=${process.p
     // rejection's message (promises are idempotent — awaiting an
     // already-settled one again is safe and does not re-run anything).
     const errorMessage = (await promise.catch((error: Error) => error.message)) as string;
+    expect(errorMessage).not.toContain("could NOT be confirmed");
 
+    const spawnedPid = extractPid(errorMessage, "SPAWNED_PID");
     const wrapperPid = extractPid(errorMessage, "WRAPPER_PID");
     const grandchildPid = extractPid(errorMessage, "CHILD_PID");
-    pidsToForceCleanup.push(wrapperPid, grandchildPid);
+    pidsToForceCleanup.push(spawnedPid, wrapperPid, grandchildPid);
 
     // By the time the promise rejected, termination was ALREADY
     // confirmed (runToCompletion waits for the child's own "close" event
     // before rejecting) — the direct child must already be gone with no
     // further waiting needed.
-    expect(isPidAlive(wrapperPid)).toBe(false);
+    expect(isPidAlive(spawnedPid)).toBe(false);
 
-    // The grandchild is reparented once the wrapper dies; its own
-    // reaping can lag by a beat even though it received the same kill —
-    // poll briefly rather than asserting instantaneously. This is the
-    // actual regression check: before this fix, only the shell/wrapper
-    // was targeted, and this grandchild would still be alive here.
+    // shell:true can make the fixture wrapper a descendant, not the
+    // direct child. Its PID, like the grandchild's, can briefly remain
+    // visible until the OS reaps it. Confirmed stream closure above is
+    // mandatory (these fixtures hold inherited stdout open while alive);
+    // bounded polling checks that both descendant PIDs are also reaped.
+    expect(await waitUntilPidGone(wrapperPid)).toBe(true);
     expect(await waitUntilPidGone(grandchildPid)).toBe(true);
   }, 15000);
 
@@ -120,16 +123,17 @@ describe(`runToCompletion termination (exercised on process.platform=${process.p
 
     await expect(promise).rejects.toThrow(/Process timed out after 1000ms/);
     const errorMessage = (await promise.catch((error: Error) => error.message)) as string;
+    expect(errorMessage).not.toContain("could NOT be confirmed");
 
+    const spawnedPid = extractPid(errorMessage, "SPAWNED_PID");
     const pid = extractPid(errorMessage, "PID");
-    pidsToForceCleanup.push(pid);
+    pidsToForceCleanup.push(spawnedPid, pid);
 
-    // No polling here deliberately: this IS the ordering assertion —
-    // the promise does not settle until "close" has already fired, so
-    // the process must be confirmed dead at the moment we observe this,
-    // with no grace period needed (unlike the nested-grandchild case
-    // above).
-    expect(isPidAlive(pid)).toBe(false);
+    // The direct child must already be gone when the promise settles.
+    // shell:true can leave the fixture as a separate descendant, whose
+    // PID is allowed the same bounded reaping check as the wrapper above.
+    expect(isPidAlive(spawnedPid)).toBe(false);
+    expect(await waitUntilPidGone(pid)).toBe(true);
   }, 15000);
 
   it("resolves normally (does not time out) for a short-lived process, preserving stdout, stderr, and a non-zero exit code", async () => {
