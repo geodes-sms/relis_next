@@ -1,26 +1,5 @@
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams, type SpawnOptions } from "node:child_process";
 
-// On Windows, spawning with shell:true runs the command inside a cmd.exe
-// wrapper; killing that wrapper process does NOT kill the real process it
-// launched (e.g. node/next), leaking a listener that outlives the test.
-// taskkill /T kills the whole process tree instead.
-function killProcessTree(pid: number | undefined): void {
-  if (pid === undefined) return;
-  if (process.platform === "win32") {
-    try {
-      execFileSync("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore" });
-    } catch {
-      // Already exited.
-    }
-    return;
-  }
-  try {
-    process.kill(pid, "SIGKILL");
-  } catch {
-    // Already exited.
-  }
-}
-
 /**
  * Terminates the process tree owned by `runToCompletion`'s own child —
  * never any other process. `shell:true` means `pid` is the wrapping
@@ -46,12 +25,9 @@ function killProcessTree(pid: number | undefined): void {
  * POSIX). Mirrors the identical, already-reviewed pattern in
  * tooling/scripts/deploy.mjs's `killPid`.
  *
- * Never used for `spawnLongRunning` below, whose child is NOT spawned
- * detached: sending a negative-pid signal for a non-group-leader process
- * would target the CALLER's own process group — exactly the "unrelated
- * processes/the test runner's own process group" this must never signal
- * — so `spawnLongRunning` keeps using the single-pid `killProcessTree`
- * above unchanged.
+ * Both process helpers create a separate group on POSIX. A negative-pid
+ * signal therefore reaches only the invocation they own, including a
+ * still-running descendant after its wrapping shell has exited.
  */
 function killDetachedProcessTree(pid: number | undefined): void {
   if (pid === undefined) return;
@@ -221,9 +197,23 @@ export interface LongRunningProcess {
  * can assert on its output and then clean it up deterministically.
  */
 export function spawnLongRunning(command: string, args: string[], options: SpawnOptions = {}): LongRunningProcess {
-  const child = spawn(toShellCommand(command, args), { ...options, shell: true }) as ChildProcessWithoutNullStreams;
+  const child = spawn(toShellCommand(command, args), {
+    ...options,
+    shell: true,
+    ...(process.platform === "win32" ? {} : { detached: true }),
+  }) as ChildProcessWithoutNullStreams;
   let stdout = "";
   let stderr = "";
+  let closed = false;
+  let spawnError: Error | undefined;
+  let stopPromise: Promise<void> | undefined;
+
+  child.once("close", () => {
+    closed = true;
+  });
+  child.once("error", (error) => {
+    spawnError = error;
+  });
 
   child.stdout.on("data", (chunk: Buffer) => {
     stdout += chunk.toString();
@@ -235,31 +225,41 @@ export function spawnLongRunning(command: string, args: string[], options: Spawn
   async function waitForOutput(predicate: (combined: string) => boolean, timeoutMs = 30000): Promise<void> {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
-      if (predicate(stdout + stderr)) return;
-      if (child.exitCode !== null) {
+      if (spawnError || closed || child.exitCode !== null || child.signalCode !== null) {
         throw new Error(
-          `Process exited (code ${child.exitCode}) before expected output.\nstdout=${stdout}\nstderr=${stderr}`,
+          `Process failed before expected output (${spawnError?.message ?? child.signalCode ?? child.exitCode}).\nstdout=${stdout}\nstderr=${stderr}`,
         );
       }
+      if (predicate(stdout + stderr)) return;
       await new Promise((resolveDelay) => setTimeout(resolveDelay, 200));
     }
     throw new Error(`Timed out waiting for expected output.\nstdout=${stdout}\nstderr=${stderr}`);
   }
 
-  async function stop(): Promise<void> {
-    if (child.exitCode !== null) return;
-    const pid = child.pid;
-    await new Promise<void>((resolveStop) => {
-      const timer = setTimeout(() => {
-        killProcessTree(pid);
+  function stop(): Promise<void> {
+    if (stopPromise) return stopPromise;
+    stopPromise = new Promise<void>((resolveStop, rejectStop) => {
+      if (closed) {
         resolveStop();
-      }, 5000);
-      child.once("exit", () => {
+        return;
+      }
+      const onClose = () => {
         clearTimeout(timer);
         resolveStop();
-      });
-      killProcessTree(pid);
+      };
+      const timer = setTimeout(() => {
+        child.off("close", onClose);
+        rejectStop(
+          new Error(
+            `Process tree termination was not confirmed within ${KILL_GRACE_MS}ms.\nstdout=${stdout}\nstderr=${stderr}`,
+          ),
+        );
+      }, KILL_GRACE_MS);
+      // "exit" alone can leave descendants holding these pipes open.
+      child.once("close", onClose);
+      killDetachedProcessTree(child.pid);
     });
+    return stopPromise;
   }
 
   return {

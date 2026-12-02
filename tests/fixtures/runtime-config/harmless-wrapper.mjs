@@ -32,6 +32,8 @@
  *
  * Other extra CLI args (e.g. --ignore-sigterm, --exit-after) are forwarded
  * to the grandchild.
+ * --ignore-shutdown keeps the wrapper alive after SIGINT/SIGTERM so tests
+ * can require a forceful cleanup pass on POSIX as well as Windows.
  */
 import { spawn } from "node:child_process";
 import path from "node:path";
@@ -40,11 +42,12 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const allArgs = process.argv.slice(2);
 const detachChild = allArgs.includes("--detach-child");
+const ignoreShutdown = allArgs.includes("--ignore-shutdown");
 const selfExitFlagIndex = allArgs.indexOf("--self-exit-after");
 const selfExitAfterMs = selfExitFlagIndex === -1 ? undefined : Number(allArgs[selfExitFlagIndex + 1]);
 const extraArgs = allArgs.filter((arg, index) => {
-  if (arg === "--detach-child") return false;
-  if (index === selfExitFlagIndex || index === selfExitFlagIndex + 1) return false;
+  if (arg === "--detach-child" || arg === "--ignore-shutdown") return false;
+  if (selfExitFlagIndex !== -1 && (index === selfExitFlagIndex || index === selfExitFlagIndex + 1)) return false;
   return true;
 });
 
@@ -74,6 +77,7 @@ let shuttingDown = false;
 let escalationTimer;
 
 function forwardShutdown(signal) {
+  if (ignoreShutdown) return;
   if (shuttingDown) return;
   shuttingDown = true;
   if (child.exitCode !== null || child.signalCode !== null) return;
@@ -87,6 +91,7 @@ function forwardShutdown(signal) {
 
 process.on("SIGINT", () => forwardShutdown("SIGINT"));
 process.on("SIGTERM", () => forwardShutdown("SIGTERM"));
+console.log(`WRAPPER_READY:${process.pid}`);
 
 child.on("exit", (code, signal) => {
   clearTimeout(escalationTimer);

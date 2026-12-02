@@ -356,17 +356,10 @@ async function ensurePidGone(pid, killFn, gracePeriodMs) {
  *    the caller) terminates every service the same way and resolves 0
  *    once cleanup is confirmed complete — never 0 if any owned process
  *    could not be confirmed gone.
- *  - Termination of a service's DIRECT process is bounded, in two steps,
- *    and the second step ALWAYS runs regardless of how the first went:
- *    (1) a cooperative signal (`child.kill(signal)`), giving a
- *    well-behaved process — including apps/web's wrapper, which forwards
- *    it to its own Next child — a chance to shut down its own tree on its
- *    own, bounded by `gracePeriodMs`; then (2) an unconditional,
- *    platform-appropriate tree-kill (`killFn`) targeting the same pid.
- *    Step 2 is not an "if step 1 failed" escalation: a direct child can
- *    appear to exit immediately (on Windows, a non-SIGKILL signal
- *    terminates the direct child outright, before it can forward anything
- *    to what it spawned) while still leaving a descendant it owns running.
+ *  - Direct-process termination is bounded and platform-specific. Windows
+ *    kills the tree first, while parent/child records are available. POSIX
+ *    first signals the owned process group cooperatively and force-kills
+ *    it only if the direct child fails to exit within `gracePeriodMs`.
  *  - Independently of the direct process's own exit status — including a
  *    direct process that already exited on its own, unexpectedly, before
  *    termination was ever requested — every pid a service has reported

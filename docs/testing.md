@@ -56,6 +56,11 @@ ownership before cleanup. Reuse them; never invoke broad prune commands. Run
 Docker lanes sequentially on a shared daemon. Test scratch space belongs under
 ignored `artifacts/tmp/`, not arbitrary user directories.
 
+Long-running process helpers stop their owned trees (separate groups on POSIX,
+`taskkill /T` on Windows) and wait for output streams to close. A direct child's
+exit alone does not prove its descendants stopped. Repeated stop calls share one
+cleanup operation; unconfirmed termination is an error, not a successful timeout.
+
 ## Verification and evidence
 
 ```sh
