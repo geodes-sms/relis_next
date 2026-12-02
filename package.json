@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @relis/config build && node packages/config/dist/cli.js check-ports && pnpm --parallel --filter './apps/*' dev",
-    "build": "pnpm -r build",
+    "build": "pnpm -r --workspace-concurrency=1 build",
     "lint": "pnpm --filter @relis/config build && pnpm --filter @relis/database run generate:control && pnpm -r lint && eslint tooling tests *.config.ts --max-warnings 0",
-    "typecheck": "pnpm --filter @relis/config build && pnpm -r typecheck && pnpm run typecheck:tests",
+    "typecheck": "pnpm --filter @relis/config build && pnpm -r --workspace-concurrency=1 typecheck && pnpm run typecheck:tests",
     "typecheck:tests": "pnpm --filter @relis/config build && pnpm --filter @relis/database run generate:control && tsc --noEmit -p tsconfig.tests.json && tsc --noEmit -p tsconfig.web-tests.json",
     "test": "pnpm test:coverage && pnpm test:migration",
     "test:integration": "node tooling/scripts/run-required-tests.mjs integration",

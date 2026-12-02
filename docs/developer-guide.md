@@ -33,6 +33,11 @@ and [configuration](configuration.md).
 | `pnpm schema:check` | Validate Control/Project Prisma schemas without connecting to PostgreSQL |
 | `pnpm verify` | Static checks, combined coverage, migration tests, browser tests |
 
+Root builds and typechecks run workspaces sequentially because individual
+workspace scripts can rebuild shared configuration. Parallel consumers could
+otherwise read declaration files while another compiler rewrites them.
+Individual workspace commands still prepare their own prerequisites.
+
 Generated output, dependencies, verbatim fixtures, and the lockfile are excluded
 from formatting. Markdown has content, structure, and local-link checks. Test lane
 commands and behavior-focused authoring examples are in [testing](testing.md).
