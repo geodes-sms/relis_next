@@ -1,12 +1,5 @@
 # syntax=docker/dockerfile:1
-#
-# Local-development image for apps/api (Hono). Runs the existing `dev`
-# command (`tsx watch src/main.ts`), matching this task's "existing Hono
-# API" scope. See docs/architecture/docker-compose-stack.md and
-# docs/architecture/local-stack-inventory.md §3.1.
-#
-# Image tag chosen to satisfy engines.node (">=22.15"); not independently
-# re-verified against Docker Hub in this task (no network access).
+# Local development image for apps/api; see docs/local-stack.md.
 FROM node:22-bookworm-slim
 
 # curl is used only by this service's Compose healthcheck (apps/api's own

@@ -21,8 +21,8 @@ import {
 
 // Sub-issue 03.04 — positive/negative evidence for the approved keys,
 // uniqueness scopes, required fields, relations, and structural Owner
-// invariants recorded in docs/architecture/control-database-contracts.md
-// §8 and docs/architecture/control-database-role-decision.md. Exercises
+// invariants recorded in https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-contracts.md
+// §8 and https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-role-decision.md. Exercises
 // the REAL PostgreSQL constraints (not a mock, not Prisma Client) via
 // `psql` against a disposable database the committed migration has just
 // been applied to.

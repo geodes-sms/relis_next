@@ -155,7 +155,7 @@ blob-report/
 playwright/.cache/
 
 # Local disposable stack data (Docker Compose — see
-# docs/architecture/docker-compose-stack.md "Persistence, lifecycle, and
+# docs/local-stack.md "Persistence, lifecycle, and
 # reset"). Database and object-storage data live ONLY in Docker named
 # volumes (<project>_postgres-data / <project>_storage-data), never in
 # this working tree, so there is nothing here to ignore for those: no

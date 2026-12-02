@@ -6,10 +6,9 @@ import { runToCompletion } from "@relis/test-utils";
 import { runMigrate } from "../../../packages/database/src/migrate.ts";
 
 // packages/database/src/migrate.ts is the migration entry point for the
-// two prescribed database targets (control/project — see
-// context/project-structure.md). Neither prisma/control/schema.prisma nor
-// prisma/project/schema.prisma defines a model: no domain has been
-// authorized. This file proves:
+// two database targets (control/project — see docs/database.md). The
+// Control schema is versioned; the Project schema is currently model-free.
+// This file proves configuration/CLI boundaries independently of schema contents:
 //  - Missing/invalid configuration prevents Prisma from ever being
 //    invoked (dependency-injected `runPrisma`, ordering check).
 //  - Valid configuration reaches the downstream Prisma invocation with

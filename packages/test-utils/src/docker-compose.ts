@@ -8,7 +8,7 @@ import { runToCompletion, type SpawnResult } from "./process.js";
  * Integration tests that require a real container runtime must gate on
  * this and report a skip — never fabricate a pass, and never fall back
  * to a mock, when it is false. See
- * docs/architecture/docker-compose-stack.md and this sub-issue's
+ * docs/local-stack.md and this sub-issue's
  * "Tests and verification" boundary.
  */
 export async function isDockerAvailable(): Promise<boolean> {

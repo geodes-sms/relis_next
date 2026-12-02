@@ -3,8 +3,8 @@
 # docker-entrypoint-initdb.d mechanism, alongside its own creation of
 # POSTGRES_DB (the Control DB target, CONTROL_DATABASE_URL). This script
 # only adds the SECOND, isolated database used as the project-test target
-# (PROJECT_DATABASE_URL) — see docs/architecture/docker-compose-stack.md
-# and docs/architecture/local-stack-inventory.md §6.1-§6.2.
+# (PROJECT_DATABASE_URL) — see docs/local-stack.md
+# and https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/local-stack-inventory.md §6.1-§6.2.
 #
 # No schema or tables are created here: both
 # packages/database/prisma/control/schema.prisma and

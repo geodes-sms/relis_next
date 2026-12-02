@@ -14,7 +14,6 @@
     "test:migration": "node tooling/scripts/run-required-tests.mjs migration",
     "test:e2e": "node tooling/scripts/run-required-tests.mjs e2e",
     "quality:scripts": "node tooling/scripts/check-workspaces.mjs",
-    "context:check": "node tooling/scripts/context-bundle.mjs --check",
     "docs:check": "node tooling/scripts/check-docs.mjs",
     "schema:check": "node tooling/scripts/check-schemas.mjs",
     "verify": "node tooling/scripts/verify.mjs",

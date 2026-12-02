@@ -3,7 +3,6 @@ import { pnpm } from "./quality-gate.mjs";
 try {
   if (process.argv.slice(2).some((arg) => arg !== "--static")) throw new Error("Usage: pnpm verify [--static]");
   for (const script of [
-    "context:check",
     "docs:check",
     "quality:scripts",
     "format:check",

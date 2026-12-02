@@ -8,6 +8,5 @@ pnpm-lock.yaml
 artifacts/
 test-results/
 playwright-report/
-# Canonical snapshots retain exact source bytes; fixtures may depend on whitespace.
-docs/engineering/
+# Fixtures may depend on whitespace.
 tests/fixtures/

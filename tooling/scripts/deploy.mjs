@@ -24,20 +24,10 @@ import { parsePublicWebConfig } from "@relis/config/public";
  * supervises apps/api and apps/web (production `start`) as long-running
  * child processes.
  *
- * apps/worker currently only logs its own startup and exits (no queue
- * consumer exists yet — see AGENTS.md/context/stack.yml: background-job
- * technology is still undecided, and this task does not decide it or turn
- * the worker into one). It is therefore run as a completing STEP here,
- * like build/migrate, not as a supervised long-running service: treating
- * its intentional, preserved exit as a supervised process's "unexpected
- * exit" would tear down an otherwise-successful deployment. When a real
- * queue consumer is implemented, apps/worker belongs in the supervised
- * service set below instead.
- *
- * This is plain Node child-process orchestration — no Docker, no CI/CD, no
- * new orchestration technology. Docker Compose remains the prescribed
- * local/dev/test runtime (context/stack.yml) but is a separate,
- * unauthorized-here scaffolding effort (see README "Deployment").
+ * The worker currently logs startup and exits, so it is a completing step.
+ * API and web are supervised long-running children. This native helper is
+ * separate from the development Compose stack; see docs/deployment.md for
+ * ordering, shutdown guarantees, options, and production limitations.
  *
  * Usage: node tooling/scripts/deploy.mjs [--skip-migrate] [--skip-build] [--skip-worker]
  */

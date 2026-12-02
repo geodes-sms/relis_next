@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
  * Prescribed e2e framework per context/stack.yml ("end_to_end:
  * Playwright"). Scope for this sub-issue is a single real-browser check
  * under tests/e2e/docker-compose/ (see
- * docs/architecture/docker-compose-stack.md) — it brings up and tears
+ * docs/local-stack.md) — it brings up and tears
  * down its own isolated Compose project directly in the spec file
  * (reusing packages/test-utils/src/docker-compose.ts, the same helpers
  * tests/integration/docker-compose/ uses), rather than relying on

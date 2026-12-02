@@ -35,7 +35,7 @@ Related canonical-context PR, if applicable:
 
 UI evidence:
 User documentation, developer documentation, and tutorials updated / N/A reasons:
-Canonical context and generated snapshot synchronized / N/A reason:
+Related migration-context change / N/A reason (context stays in relis_migration):
 
 ## Data, security, and rollout
 
@@ -51,6 +51,6 @@ Rollout, recovery, and remaining risks:
 - [ ] The diff contains only authorized changes; secrets, personal records, generated builds, and unrelated work are excluded.
 - [ ] Applicable acceptance criteria have meaningful success and failure evidence.
 - [ ] Required checks and all four 90% coverage floors pass, or blockers are recorded and this PR remains in draft.
-- [ ] Documentation and any canonical context snapshots are current; linked cross-repository changes are identified.
+- [ ] User/developer/operator documentation is current; related context changes remain in relis_migration and are linked.
 
-<!-- Creating this PR does not authorize merging, enabling auto-merge, or deploying. See ../AGENTS.md and ../docs/development.md. -->
+<!-- Creating this PR does not authorize merging, enabling auto-merge, or deploying. See ../docs/developer-guide.md. -->

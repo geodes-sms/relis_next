@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   static:
-    name: Context, lint, types, schemas, and builds
+    name: Documentation, lint, types, schemas, and builds
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

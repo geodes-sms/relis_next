@@ -36,7 +36,7 @@ import {
 // docker-compose.yml), so the page and its own fetch target share the
 // SAME origin in the browser's eyes (same scheme+host+port) — this is
 // the whole point of routing both through one nginx origin (see
-// docs/architecture/docker-compose-stack.md). Navigating to 127.0.0.1
+// docs/local-stack.md). Navigating to 127.0.0.1
 // instead would make the page's own fetch a genuinely CROSS-origin
 // request that apps/api's API_CORS_ORIGIN (set to the "localhost" origin
 // — see docker-compose.yml) does not allow, causing a self-inflicted

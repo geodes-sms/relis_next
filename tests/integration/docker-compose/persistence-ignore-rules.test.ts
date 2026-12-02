@@ -10,7 +10,7 @@ import {
 } from "@relis/test-utils";
 
 // Repository-hygiene half of the disposable-persistence work (see
-// docs/architecture/docker-compose-stack.md "Persistence, lifecycle, and
+// docs/local-stack.md "Persistence, lifecycle, and
 // reset"): the local stack's data and real environment files must never
 // become tracked repository artifacts, while committed development
 // configuration and fixtures must stay tracked.
@@ -83,7 +83,7 @@ const MUST_NOT_BE_IGNORED = [
   "tests/fixtures/docker-compose/persistence-fixtures.ts",
   "tests/integration/docker-compose/persistence.test.ts",
   "packages/test-utils/src/docker-compose.ts",
-  "docs/architecture/docker-compose-stack.md",
+  "docs/local-stack.md",
   // A .gitkeep must remain possible inside each ignored storage/
   // directory, proving those rules exclude generated content without
   // making the directory itself un-committable.

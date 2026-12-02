@@ -1,7 +1,7 @@
 # ReLiS web application
 
 Next.js App Router frontend with React and Tailwind. Run pnpm --filter ./apps/web dev
-from the application root. Read the [development guide](../../docs/development.md)
+from the application root. Read the [development guide](../../docs/developer-guide.md)
 for setup, API URLs, configuration, and verification. Current UI is a connectivity
 smoke page; domain feature routes remain future implementation work under the required structure.
 

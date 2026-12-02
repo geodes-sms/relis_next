@@ -11,7 +11,7 @@ import {
 
 // Proves that the migrate-control service — the one Compose service that
 // genuinely requires CONTROL_DATABASE_URL, with no safe default (see
-// docs/architecture/local-stack-inventory.md §5: every apps/api,
+// https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/local-stack-inventory.md §5: every apps/api,
 // apps/web, apps/worker variable IS defaulted; only the database targets
 // are not) — rejects a missing or invalid value BEFORE invoking Prisma or
 // touching any database, with a secret-free diagnostic. This reuses the

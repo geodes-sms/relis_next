@@ -1,5 +1,5 @@
 // Canonical project role enum — user-approved in
-// docs/architecture/control-database-role-decision.md §3.1/§4.
+// https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-role-decision.md §3.1/§4.
 // `PROJECT_OWNER` replaces guide 15's `PROJECT_ADMIN`; it is not an
 // additional sixth value.
 //

@@ -1,9 +1,9 @@
 // Control-plane database schema — sub-issue 03.04 ("Implement versioned
 // Control schema, migrations and generated client"). Every model below is
 // traced to a consuming requirement in
-// docs/architecture/control-database-contracts.md (see its schema-readiness
+// https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-contracts.md (see its schema-readiness
 // data dictionary) and to the approved role decision in
-// docs/architecture/control-database-role-decision.md. Fields/relationships
+// https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-role-decision.md. Fields/relationships
 // not explicitly required by a source are not invented here — see that
 // data dictionary for which choices are "explicit", "user-approved", or an
 // "engineering proposal" (the latter clearly labeled in this file's own
@@ -26,7 +26,7 @@
 //   only; those two export features never create a row here.
 //
 // Known Prisma-declarative limitations (see also
-// docs/architecture/control-database-role-decision.md §7's "category B"):
+// https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-role-decision.md §7's "category B"):
 // Prisma's schema language has no syntax for a CONDITIONAL (partial)
 // unique index or a CHECK constraint. Three invariants below are therefore
 // NOT expressed as `@@unique`/`@@check` here and are instead added as raw
@@ -80,7 +80,7 @@ enum AccountStatus {
 }
 
 /// Canonical project role enum — user-approved in
-/// docs/architecture/control-database-role-decision.md §3.1/§4.
+/// https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-role-decision.md §3.1/§4.
 /// `PROJECT_OWNER` replaces guide 15's `PROJECT_ADMIN`; it is not an
 /// additional sixth value.
 enum ProjectRole {

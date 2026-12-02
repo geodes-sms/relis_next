@@ -268,7 +268,7 @@ describe.runIf(dockerAvailable)("disposable stack smoke check", () => {
   it("runs the worker's existing dev process (tsx watch) and completes its config/startup path — not evidence of job processing", async () => {
     // "running" here is the tsx watch SUPERVISOR staying alive after the
     // wrapped script's own log-and-return (see docker-compose.yml's
-    // comment and docs/architecture/local-stack-inventory.md §3.3) — it
+    // comment and https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/local-stack-inventory.md §3.3) — it
     // is watcher liveness, not a job being processed. No queue consumer
     // is added or implied by this assertion.
     const status = await getContainerStatus(project, "worker");

@@ -25,7 +25,7 @@ import {
 // This file also explicitly asserts the documented limitation this
 // sub-issue calls out: apps/api's existing GET /health and GET /ready do
 // NOT detect a PostgreSQL outage, because apps/api has no database
-// dependency in its code today (docs/architecture/local-stack-inventory.md
+// dependency in its code today (https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/local-stack-inventory.md
 // §7) — that is expected, current behavior, not a bug introduced here,
 // and this test proves it rather than merely asserting it in prose.
 //

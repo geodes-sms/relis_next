@@ -4,7 +4,7 @@
 // client, arbitrary SQL, arbitrary table/database selection, or an
 // unrestricted create/update/delete argument object. See each type's own
 // doc comment in src/repositories/types.ts for the consuming-requirement
-// this surface traces to, and docs/architecture/control-database-contracts.md
+// this surface traces to, and https://github.com/geodes-sms/relis_migration/blob/main/context/reference/application-baseline/control-database-contracts.md
 // §8 for the full field-level data dictionary.
 //
 // `src/migrate.ts` (the existing, unchanged migration entry point) is

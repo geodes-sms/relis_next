@@ -1,22 +1,6 @@
 # syntax=docker/dockerfile:1
-#
-# Local-development image for apps/worker. Runs the existing `dev` command
-# (`tsx watch src/main.ts`) by default, matching this task's "existing
-# worker development process" scope — not `start`. See
-# docs/architecture/docker-compose-stack.md and
-# docs/architecture/local-stack-inventory.md §3.3.
-#
-# IMPORTANT: this image's `command:` is overridden in docker-compose.yml
-# for the one-shot `migrate-control` / `migrate-project` services, which
-# reuse this same image (it already contains a full `pnpm install` of
-# every workspace, including packages/database's Prisma CLI) instead of
-# adding a fourth, unprescribed Dockerfile just to run
-# `pnpm --filter @relis/database run migrate <target>`.
-# context/project-structure.md's docker/ tree names only web/, api/,
-# worker/, postgres/, and nginx/ — there is no docker/database/ entry.
-#
-# Image tag chosen to satisfy engines.node (">=22.15"); not independently
-# re-verified against Docker Hub in this task (no network access).
+# Local development image for apps/worker; see docs/local-stack.md.
+# Also reused by the one-shot Control/Project migration services.
 FROM node:22-bookworm-slim
 
 RUN apt-get update \
