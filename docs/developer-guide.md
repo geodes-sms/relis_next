@@ -124,6 +124,8 @@ Event/scheduled runs use default-branch code; manual runs use the selected
 maintainer-controlled revision. The App private key never reaches a contributor's
 PR checkout. A separate job publishes verified documentation using only the
 built-in token with Contents write, restricted in code to `generated-docs`.
+PR metadata is relayed through a permission-free workflow and `workflow_run`;
+reconciliation never consumes untrusted PR artifacts.
 
 Maintainers configure Actions variable `RELIS_TRACKING_APP_ID`, secret
 `RELIS_TRACKING_APP_PRIVATE_KEY`, and variables `RELIS_TRACKING_LEAD` and

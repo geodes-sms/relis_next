@@ -33,7 +33,12 @@ ownership and Ready authorization.
 ## Synchronization and freshness
 
 The [tracking workflow](../.github/workflows/project-tracking.yml) reconciles on
-supported issue events and relevant PR events. It also runs every 30 minutes at
+supported issue events and relevant PR events. A permission-free
+[PR-event relay](../.github/workflows/project-tracking-events.yml) performs no
+checkout or secret access; its completion wakes the trusted default-branch
+workflow through `workflow_run`. GitHub blocks `pull_request_target` by default
+on public repositories, so the relay uses the supported `pull_request` event.
+Reconciliation also runs every 30 minutes at
 17 and 47 minutes past each UTC hour. GitHub may queue or delay scheduled runs.
 Native blocking and sub-issue changes have webhook events but no direct Actions
 trigger in the current [supported event list](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
@@ -45,6 +50,8 @@ select **Run workflow**, choose **main**, and leave **bootstrap** unchecked.
 Manual dispatch executes the selected revision so maintainers can validate a
 reviewed feature branch before merging. Issue/PR/scheduled runs use default-branch
 code, and never check out a contributor's PR code while holding the App key.
+Reconciliation ignores artifacts and source revisions from the PR relay; its
+publisher consumes only its own verified reconciliation artifact.
 
 Generated pages omit generation timestamps. Unchanged meaningful content creates
 no commit. Review ages can change with elapsed days. Consult successful workflow

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { analyze } from "../../../tooling/tracking/model.mjs";
@@ -217,6 +218,25 @@ function gitRepository() {
 }
 
 describe("isolated, atomic generated-docs publication", () => {
+  it("keeps the PR relay permission-free and publishes only its own trusted reconciliation artifact", () => {
+    const source = (name: string) =>
+      readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8")
+        .split("\n")
+        .filter((line) => !line.trimStart().startsWith("#"))
+        .join("\n");
+    const relay = source("project-tracking-events.yml");
+    const workflow = source("project-tracking.yml");
+    expect(relay).toContain("permissions: {}");
+    expect(relay).not.toMatch(/uses:|secrets\.|github\.token|checkout|artifact/);
+    expect(workflow).toContain("workflow_run:");
+    expect(workflow).not.toContain("pull_request_target:");
+    expect(workflow).not.toMatch(/github\.event\.workflow_run\.(head_sha|artifacts_url)/);
+    const publisher = workflow.slice(workflow.indexOf("  publish-documentation:"));
+    expect(publisher).toContain("contents: write");
+    expect(publisher).toContain("needs.reconcile.outputs.source");
+    expect(publisher).toContain("needs.reconcile.outputs.artifact");
+    expect(publisher).not.toContain("secrets.");
+  });
   it("creates a documentation-only root, skips unchanged content and removes stale pages atomically", async () => {
     const remote = gitRepository();
     const first = documentation(result([issue(1), issue(2), issue(3, { parent: 1 }), issue(4, { parent: 2 })]), roles);

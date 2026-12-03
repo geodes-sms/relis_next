@@ -2,19 +2,9 @@ name: Project tracking
 
 on:
   issues:
-  pull_request_target:
-    types:
-      [
-        opened,
-        edited,
-        closed,
-        reopened,
-        synchronize,
-        ready_for_review,
-        converted_to_draft,
-        review_requested,
-        review_request_removed,
-      ]
+  workflow_run:
+    workflows: [Project tracking events]
+    types: [completed]
   schedule:
     - cron: "17,47 * * * *"
   workflow_dispatch:
