@@ -23,11 +23,11 @@ const definitions = [
   { name: "Target date", dataType: "DATE" },
 ];
 export const viewDefinitions = [
-  { name: "Release roadmap", layout: "table", filter: 'is:issue "Work level":Parent' },
-  { name: "Current work", layout: "board", filter: 'is:open "Work level":Leaf -status:Backlog' },
+  { name: "Release roadmap", layout: "table", filter: "is:issue work-level:Parent" },
+  { name: "Current work", layout: "board", filter: "is:open work-level:Leaf -status:Backlog" },
   { name: "Review queue", layout: "table", filter: "is:pr is:open -is:draft" },
-  { name: "Dependencies", layout: "table", filter: 'is:open "Dependency condition":Blocked' },
-  { name: "Release readiness", layout: "table", filter: 'is:issue "Work level":Leaf "Release baseline":V1' },
+  { name: "Dependencies", layout: "table", filter: "is:open dependency-condition:Blocked" },
+  { name: "Release readiness", layout: "table", filter: "is:issue work-level:Leaf release-baseline:V1" },
 ];
 
 /** Execute bounded mutation batches; never retry an unknown outcome. */
@@ -129,7 +129,7 @@ export async function configureProject(client, repository) {
   const details = await client.graphql(
     `query($id:ID!) { node(id:$id) { ... on ProjectV2 {
     fields(first:100) { nodes { ... on ProjectV2Field { id name dataType } ... on ProjectV2SingleSelectField { id name dataType options { id name color description } } } pageInfo { hasNextPage } }
-    views(first:100) { nodes { id name } pageInfo { hasNextPage } }
+    views(first:100) { nodes { id name filter layout } pageInfo { hasNextPage } }
   } } }`,
     { id: project.id },
   );
@@ -167,8 +167,17 @@ export async function configureProject(client, repository) {
   }
   const views = complete(details.node.views, "views");
   for (const view of viewDefinitions) {
-    if (!views.some((existing) => existing.name === view.name))
+    const existing = views.find((existing) => existing.name === view.name);
+    if (!existing)
       await client.request(`/orgs/${owner}/projectsV2/${project.number}/views`, { method: "POST", body: view });
+    else if (existing.filter !== view.filter || existing.layout.toLowerCase().replace("_layout", "") !== view.layout)
+      await mutate(client, [
+        operation(
+          "updateProjectV2View",
+          { viewId: existing.id, filter: view.filter, layout: `${view.layout.toUpperCase()}_LAYOUT` },
+          "projectV2View { id }",
+        ),
+      ]);
   }
   return { ...project, fields };
 }

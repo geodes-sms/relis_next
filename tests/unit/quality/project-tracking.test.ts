@@ -321,7 +321,7 @@ describe("GitHub collection boundaries", () => {
 });
 
 describe("safe Project synchronization", () => {
-  it("prepares Project content when GitHub reserves visibility for a human administrator", async () => {
+  it("repairs stale view filters and prepares content when visibility needs a human administrator", async () => {
     const definitions = {
       Status: ["Backlog", "Ready", "In progress", "In review", "Done", "Retired"],
       "Work level": ["Parent", "Leaf", "PR"],
@@ -354,13 +354,28 @@ describe("safe Project synchronization", () => {
       .mockRejectedValueOnce(
         new Error("GitHub GraphQL rejected the request (FORBIDDEN; paths: m0); partial data is not accepted."),
       )
-      .mockResolvedValueOnce({ node: { fields: nodes(fields), views: nodes(viewDefinitions) } });
+      .mockResolvedValueOnce({
+        node: {
+          fields: nodes(fields),
+          views: nodes(
+            viewDefinitions.map((view, index) => ({
+              ...view,
+              id: `view-${index}`,
+              filter: index === 0 ? 'is:issue "Work level":Parent' : view.filter,
+            })),
+          ),
+        },
+      })
+      .mockResolvedValueOnce({ m0: { projectV2View: { id: "view-0" } } });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const result = await configureProject({ graphql, request: vi.fn() }, repository);
       expect(result).toMatchObject({ public: false, visibilityRequiresMaintainer: true });
       expect(graphql.mock.calls[1]?.[1]).toMatchObject({ v0: { projectId: "project" } });
       expect(graphql.mock.calls[1]?.[1].v0).not.toHaveProperty("public");
+      expect(graphql.mock.calls[4]?.[1]).toEqual({
+        v0: { viewId: "view-0", filter: "is:issue work-level:Parent", layout: "TABLE_LAYOUT" },
+      });
       expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${project.url}/settings`));
     } finally {
       warn.mockRestore();
