@@ -110,6 +110,42 @@ retention. Do not place real research data or secrets in evidence. Local results
 and hosted results must be distinguished. CI does not deploy or prove legacy
 parity, backups/restores, or existing-data cutover; see [deployment](deployment.md).
 
+## Repository tracking automation
+
+The [Project tracking workflow](../.github/workflows/project-tracking.yml) reads
+native issue relationships and open PRs, reconciles the public organization
+Project, and maintains App-owned graph/report comments. It runs daily at 12:17
+UTC and on issue/PR changes after merge. A temporary feature-branch push trigger
+permits the initial setup before merge. PR events check out trusted default-branch
+code; the App private key never reaches a contributor's PR checkout.
+
+Maintainers configure Actions variable `RELIS_TRACKING_APP_ID`, secret
+`RELIS_TRACKING_APP_PRIVATE_KEY`, and variables `RELIS_TRACKING_LEAD` and
+`RELIS_TRACKING_REVIEWERS` (comma-separated usernames). Rotation replaces the
+secret. Reviewer changes update the variable without changing application code.
+The organization-owned App needs organization Projects write and repository
+Issues write/Pull requests read. Installation tokens are short-lived and revoked
+at process exit. Never paste tokens or PEM keys into logs or issues.
+
+From the repository root, `node tooling/tracking/run.mjs` is read-only and uses
+`GITHUB_TOKEN`. It writes snapshots, Markdown and Mermaid under ignored
+`artifacts/project-tracking/`. Publishing uses `--publish` and App credentials.
+The initial maintainer run adds `--bootstrap`; later bootstrap retries use the
+original issue-number manifest and cannot silently add new scope. Routine runs
+require that milestone to exist. No production database is involved.
+
+The workflow summary and 30-day artifact contain the current report and public
+links. A tracking issue holds the current dashboard and one preserved snapshot
+per Monday-based UTC week. Parent issues receive focused dependency comments.
+Partial API reads, cycles and ambiguous managed resources fail the workflow;
+mutations are never blindly retried. After a failure, inspect its Actions log,
+correct permissions or inconsistent data, and rerun. Existing issue requirements,
+human comments, native edges, sizes, priorities and target dates are preserved.
+Project field changes reconcile daily, so missed events recover automatically.
+
+Planning policy and approval evidence stay in the separate
+[tracking guide](https://github.com/geodes-sms/relis_migration/blob/main/context/project-tracking.md).
+
 ## Maintaining documentation
 
 The root [README](../README.md) indexes the flat `docs/` guides by audience.

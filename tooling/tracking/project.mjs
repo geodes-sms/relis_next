@@ -1,0 +1,358 @@
+import { analyze, graph, report } from "./model.mjs";
+
+export const marker = "<!-- relis-tracking:v1 -->";
+export const baselineTitle = "V1 Migration";
+const title = "ReLiS Next — Migration";
+const select = (name, names) => ({
+  name,
+  dataType: "SINGLE_SELECT",
+  singleSelectOptions: names.map((name, index) => ({
+    name,
+    color: ["GRAY", "BLUE", "YELLOW", "PURPLE", "GREEN"][index % 5],
+    description: name,
+  })),
+});
+const definitions = [
+  select("Status", ["Backlog", "Ready", "In progress", "In review", "Done", "Retired"]),
+  select("Work level", ["Parent", "Leaf", "PR"]),
+  select("Dependency condition", ["Blocked", "Eligible"]),
+  select("Release baseline", ["V1", "Outside"]),
+  select("Priority", ["P0", "P1", "P2", "P3"]),
+  select("Size", ["XS", "S", "M", "L", "XL"]),
+  { name: "Iteration", dataType: "TEXT" },
+  { name: "Target date", dataType: "DATE" },
+];
+export const viewDefinitions = [
+  { name: "Release roadmap", layout: "table", filter: 'is:issue "Work level":Parent' },
+  { name: "Current work", layout: "board", filter: 'is:open "Work level":Leaf -status:Backlog' },
+  { name: "Review queue", layout: "table", filter: "is:pr is:open -is:draft" },
+  { name: "Dependencies", layout: "table", filter: 'is:open "Dependency condition":Blocked' },
+  { name: "Release readiness", layout: "table", filter: 'is:issue "Work level":Leaf "Release baseline":V1' },
+];
+
+/** Execute bounded mutation batches; never retry an unknown outcome. */
+export async function mutate(client, operations) {
+  const results = [];
+  for (let start = 0; start < operations.length; start += 20) {
+    const batch = operations.slice(start, start + 20);
+    const variables = {};
+    const declarations = [];
+    const fields = batch.map((operation, index) => {
+      declarations.push(`$v${index}:${operation.type}!`);
+      variables[`v${index}`] = operation.input;
+      return `m${index}:${operation.name}(input:$v${index}) { ${operation.result} }`;
+    });
+    const data = await client.graphql(`mutation(${declarations.join(",")}) { ${fields.join("\n")} }`, variables);
+    results.push(...batch.map((_, index) => data[`m${index}`]));
+  }
+  return results;
+}
+const operation = (name, input, result) => ({
+  name,
+  type: `${name[0].toUpperCase()}${name.slice(1)}Input`,
+  input,
+  result,
+});
+const complete = (connection, name) => {
+  if (!Array.isArray(connection?.nodes) || connection.pageInfo?.hasNextPage !== false)
+    throw new Error(`Incomplete Project ${name}.`);
+  return connection.nodes;
+};
+
+export async function configureProject(client, repository) {
+  const [owner, name] = repository.split("/");
+  const data = await client.graphql(
+    `query($owner:String!,$name:String!) {
+    organization(login:$owner) { id projectsV2(first:100) { nodes { id title number url readme public } pageInfo { hasNextPage } } }
+    repository(owner:$owner,name:$name) { id }
+  }`,
+    { owner, name },
+  );
+  const projects = complete(data.organization?.projectsV2, "inventory");
+  const matches = projects.filter((project) => project.readme?.includes(`${marker} ${repository}`));
+  if (matches.length > 1 || (!matches.length && projects.some((project) => project.title === title)))
+    throw new Error("Ambiguous/unmanaged tracking Project; resolve ownership before creating another.");
+  let project = matches[0];
+  if (!project) {
+    [project] = (
+      await mutate(client, [
+        operation("createProjectV2", { ownerId: data.organization.id, title }, "projectV2 { id number url }"),
+      ])
+    ).map((result) => result.projectV2);
+  }
+  await mutate(client, [
+    operation(
+      "updateProjectV2",
+      {
+        projectId: project.id,
+        public: true,
+        shortDescription: "Migration delivery, native dependencies, review queue and release evidence.",
+        readme: `${marker} ${repository}\n\nPublic delivery tracking. Dates and estimates are unconfirmed. GitHub Issues own requirements and dependencies. Generated reports link from the repository tracking issue. Project policy: https://github.com/geodes-sms/relis_migration/blob/main/context/project-tracking.md`,
+      },
+      "projectV2 { id public }",
+    ),
+    operation(
+      "linkProjectV2ToRepository",
+      { projectId: project.id, repositoryId: data.repository.id },
+      "repository { id }",
+    ),
+  ]);
+  const details = await client.graphql(
+    `query($id:ID!) { node(id:$id) { ... on ProjectV2 {
+    fields(first:100) { nodes { ... on ProjectV2Field { id name dataType } ... on ProjectV2SingleSelectField { id name dataType options { id name color description } } } pageInfo { hasNextPage } }
+    views(first:100) { nodes { id name } pageInfo { hasNextPage } }
+  } } }`,
+    { id: project.id },
+  );
+  const fields = complete(details.node.fields, "fields");
+  for (const definition of definitions) {
+    const matching = fields.filter((field) => field.name === definition.name);
+    if (matching.length > 1) throw new Error(`Duplicate Project field ${definition.name}.`);
+    const existing = matching[0];
+    if (existing && existing.dataType !== definition.dataType)
+      throw new Error(`Incompatible Project field ${definition.name}.`);
+    if (!existing) {
+      const [created] = await mutate(client, [
+        operation(
+          "createProjectV2Field",
+          { projectId: project.id, ...definition },
+          "projectV2Field { ... on ProjectV2Field { id name dataType } ... on ProjectV2SingleSelectField { id name dataType options { id name color description } } }",
+        ),
+      ]);
+      fields.push(created.projectV2Field);
+    } else if (definition.singleSelectOptions) {
+      const missing = definition.singleSelectOptions.filter(
+        (option) => !existing.options.some((current) => current.name === option.name),
+      );
+      if (missing.length) {
+        const [updated] = await mutate(client, [
+          operation(
+            "updateProjectV2Field",
+            { fieldId: existing.id, singleSelectOptions: [...existing.options, ...missing] },
+            "projectV2Field { ... on ProjectV2SingleSelectField { options { id name color description } } }",
+          ),
+        ]);
+        existing.options = updated.projectV2Field.options;
+      }
+    }
+  }
+  const views = complete(details.node.views, "views");
+  for (const view of viewDefinitions) {
+    if (!views.some((existing) => existing.name === view.name))
+      await client.request(`/orgs/${owner}/projectsV2/${project.number}/views`, { method: "POST", body: view });
+  }
+  return { ...project, public: true, fields };
+}
+
+export async function baseline(client, snapshot, bootstrap) {
+  const path = `/repos/${snapshot.repository}`;
+  const milestones = await client.pages(`${path}/milestones?state=all`);
+  const matches = milestones.filter((item) => item.description?.includes(marker));
+  if (matches.length > 1) throw new Error("Ambiguous migration milestone.");
+  let milestone = matches[0];
+  if (!milestone) {
+    if (!bootstrap) throw new Error("Migration baseline missing; a maintainer must run bootstrap explicitly.");
+    if (milestones.some((item) => item.title === baselineTitle))
+      throw new Error("Unmanaged migration milestone already exists.");
+    const numbers = snapshot.issues
+      .filter((issue) => issue.reason !== "NOT_PLANNED" && !issue.labels.includes("tracking:meta"))
+      .map((issue) => issue.number);
+    milestone = await client.request(`${path}/milestones`, {
+      method: "POST",
+      body: {
+        title: baselineTitle,
+        description: `${marker}\nInitial required migration scope. No committed release date. New scope requires a human milestone decision.\nBaseline issue numbers: ${numbers.join(",")}`,
+      },
+    });
+  }
+  // A milestone alone is not a completed import: explicit bootstrap can safely
+  // resume after an interrupted mutation batch. Routine sync never expands scope.
+  if (bootstrap) {
+    const manifest = milestone.description.match(/Baseline issue numbers: ([\d,]+)/)?.[1];
+    if (!manifest) throw new Error("Missing initial baseline manifest; refusing to infer scope.");
+    const numbers = manifest.split(",").map(Number);
+    const issues = numbers.map((number) => snapshot.issues.find((issue) => issue.number === number));
+    if (issues.some((issue) => !issue)) throw new Error("An initial baseline issue is missing.");
+    if (issues.some((issue) => issue.milestone !== null && issue.milestone !== milestone.number))
+      throw new Error("Existing milestone assignments conflict with the initial baseline.");
+    const missing = issues.filter((issue) => issue.milestone !== milestone.number);
+    await mutate(
+      client,
+      missing.map((issue) =>
+        operation("updateIssue", { id: issue.id, milestoneId: milestone.node_id }, "issue { id }"),
+      ),
+    );
+    for (const issue of missing) issue.milestone = milestone.number;
+  }
+  return milestone;
+}
+
+/** Human Ready is preserved; machine eligibility never promotes Backlog. */
+export function desiredStatus(row, current) {
+  if (row.state === "CLOSED") return row.reason === "COMPLETED" ? "Done" : "Retired";
+  if (row.pullStage) return row.pullStage;
+  return ["Ready", "In progress", "In review"].includes(current) ? current : "Backlog";
+}
+
+export async function syncItems(client, project, analysis, pulls) {
+  const items = [];
+  let after = null;
+  const cursors = new Set();
+  for (let page = 0; page < 100; page++) {
+    const data = await client.graphql(
+      `query($id:ID!,$after:String) { node(id:$id) { ... on ProjectV2 { items(first:100,after:$after) {
+      nodes { id content { ... on Issue { id } ... on PullRequest { id } } fieldValues(first:100) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id name } } } } pageInfo { hasNextPage } } }
+      pageInfo { hasNextPage endCursor }
+    } } } }`,
+      { id: project.id, after },
+    );
+    const connection = data.node?.items;
+    if (!Array.isArray(connection?.nodes)) throw new Error("Incomplete Project items.");
+    items.push(...connection.nodes);
+    if (connection.pageInfo.hasNextPage === false) break;
+    after = connection.pageInfo.endCursor;
+    if (!after || cursors.has(after) || page === 99) throw new Error("Incomplete Project item pagination.");
+    cursors.add(after);
+  }
+  for (const item of items) complete(item.fieldValues, "item field values");
+  const targets = [
+    ...analysis.rows,
+    ...pulls.map((pull) => ({
+      ...pull,
+      leaf: true,
+      isPull: true,
+      reason: null,
+      pullStage: pull.draft ? "In progress" : "In review",
+      gates: [],
+      inBaseline: false,
+    })),
+  ];
+  const missing = targets.filter((target) => !items.some((item) => item.content?.id === target.id));
+  const added = await mutate(
+    client,
+    missing.map((target) =>
+      operation("addProjectV2ItemById", { projectId: project.id, contentId: target.id }, "item { id }"),
+    ),
+  );
+  added.forEach((result, index) =>
+    items.push({
+      id: result.item.id,
+      content: { id: missing[index].id },
+      fieldValues: { nodes: [], pageInfo: { hasNextPage: false } },
+    }),
+  );
+  const updates = [];
+  const invalidReady = [];
+  let unsized = 0;
+  let unprioritized = 0;
+  for (const target of targets) {
+    const item = items.find((item) => item.content?.id === target.id);
+    const value = (name) => item.fieldValues.nodes.find((value) => value.field?.name === name)?.optionId;
+    const status = project.fields.find((field) => field.name === "Status");
+    const current = status.options.find((option) => option.id === value("Status"))?.name;
+    if (current === "Ready" && (target.gates.length || !target.assignees?.length)) invalidReady.push(target.number);
+    if (!target.isPull && target.leaf && target.inBaseline && target.state === "OPEN") {
+      if (!value("Size")) unsized++;
+      if (!value("Priority")) unprioritized++;
+    }
+    const desired = {
+      Status: desiredStatus(target, current),
+      "Work level": target.isPull ? "PR" : target.leaf ? "Leaf" : "Parent",
+      "Dependency condition": target.gates.length ? "Blocked" : "Eligible",
+      "Release baseline": target.inBaseline ? "V1" : "Outside",
+    };
+    for (const [name, optionName] of Object.entries(desired)) {
+      const field = project.fields.find((field) => field.name === name);
+      const option = field.options.find((option) => option.name === optionName);
+      if (!option) throw new Error(`Missing Project option ${name}/${optionName}.`);
+      if (value(name) !== option.id)
+        updates.push(
+          operation(
+            "updateProjectV2ItemFieldValue",
+            { projectId: project.id, itemId: item.id, fieldId: field.id, value: { singleSelectOptionId: option.id } },
+            "projectV2Item { id }",
+          ),
+        );
+    }
+  }
+  await mutate(client, updates);
+  return { added: missing.length, updatedFields: updates.length, invalidReady, unsized, unprioritized };
+}
+
+/** Only comments owned by this App and the exact marker may be changed. */
+export async function upsertComment(client, repository, number, key, content) {
+  const path = `/repos/${repository}/issues/${number}/comments`;
+  const comments = await client.pages(path);
+  const prefix = `${marker} ${key}\n`;
+  const matches = comments.filter(
+    (comment) =>
+      comment.user?.type === "Bot" &&
+      comment.performed_via_github_app?.id === Number(process.env.RELIS_TRACKING_APP_ID) &&
+      comment.body?.startsWith(prefix),
+  );
+  if (matches.length > 1) throw new Error(`Duplicate managed comments on #${number}.`);
+  const body = `${prefix}${content}`;
+  if (!matches.length) return client.request(path, { method: "POST", body: { body } });
+  if (matches[0].body !== body)
+    return client.request(`/repos/${repository}/issues/comments/${matches[0].id}`, { method: "PATCH", body: { body } });
+}
+
+export async function publish(client, snapshot, project, milestone, roles, itemResult) {
+  const analysis = analyze(snapshot, { milestone: milestone.number });
+  const content = report(analysis, { ...roles, projectUrl: project.url });
+  const path = `/repos/${snapshot.repository}`;
+  const labels = await client.pages(`${path}/labels`);
+  if (!labels.some((label) => label.name === "tracking:meta"))
+    await client.request(`${path}/labels`, {
+      method: "POST",
+      body: {
+        name: "tracking:meta",
+        color: "64748b",
+        description: "Generated delivery tracking; excluded from delivery scope",
+      },
+    });
+  const hubs = await client.pages(`${path}/issues?state=all&labels=tracking%3Ameta`);
+  const matches = hubs.filter((issue) => issue.body?.startsWith(marker));
+  if (matches.length > 1) throw new Error("Ambiguous tracking report issue.");
+  const hub =
+    matches[0] ??
+    (await client.request(`${path}/issues`, {
+      method: "POST",
+      body: {
+        title: "Migration delivery dashboard and dependency graphs",
+        body: `${marker}\n\n[Public Project](${project.url}). Current progress and weekly history are maintained in App-owned comments. Feature dependency graphs are attached to parent issues. This issue is tracking administration and has no delivery credit.`,
+        labels: ["tracking:meta"],
+      },
+    }));
+  const warnings =
+    `\n\nOpen baseline leaves without a size: ${itemResult.unsized}; without a priority: ${itemResult.unprioritized}.` +
+    (itemResult.invalidReady.length
+      ? `\n\nHuman review required: Ready issues with unresolved gates or no owner: ${itemResult.invalidReady.map((number) => `#${number}`).join(", ")}.`
+      : "");
+  await upsertComment(client, snapshot.repository, hub.number, "current", content + warnings);
+  // One immutable weekly snapshot, keyed by Monday UTC. Daily current reports
+  // remain fresh; prior weekly observations are never rewritten.
+  const day = new Date(analysis.generatedAt);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  const week = day.toISOString().slice(0, 10);
+  const comments = await client.pages(`${path}/issues/${hub.number}/comments`);
+  if (!comments.some((comment) => comment.body?.startsWith(`${marker} week:${week}\n`)))
+    await upsertComment(client, snapshot.repository, hub.number, `week:${week}`, content + warnings);
+  for (const row of analysis.rows.filter((row) => !row.leaf)) {
+    await upsertComment(
+      client,
+      snapshot.repository,
+      row.number,
+      "dependencies",
+      `### Native dependency graph\n\nDotted edges contain children; solid edges block work. Ordered child execution and inherited prerequisites remain readiness gates. [Dashboard](${hub.html_url}) · [Project](${project.url})\n\n\`\`\`mermaid\n${graph(analysis, row.number)}\n\`\`\``,
+    );
+  }
+  return {
+    analysis,
+    markdown: content + warnings,
+    hubUrl: hub.html_url,
+    projectUrl: project.url,
+    milestone: milestone.number,
+    ...itemResult,
+  };
+}
