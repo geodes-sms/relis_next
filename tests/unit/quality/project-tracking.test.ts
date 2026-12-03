@@ -281,6 +281,51 @@ describe("GitHub collection boundaries", () => {
 });
 
 describe("safe Project synchronization", () => {
+  it("prepares Project content when GitHub reserves visibility for a human administrator", async () => {
+    const definitions = {
+      Status: ["Backlog", "Ready", "In progress", "In review", "Done", "Retired"],
+      "Work level": ["Parent", "Leaf", "PR"],
+      "Dependency condition": ["Blocked", "Eligible"],
+      "Release baseline": ["V1", "Outside"],
+      Priority: ["P0", "P1", "P2", "P3"],
+      Size: ["XS", "S", "M", "L", "XL"],
+    };
+    const fields = [
+      ...Object.entries(definitions).map(([name, options]) => ({
+        id: name,
+        name,
+        dataType: "SINGLE_SELECT",
+        options: options.map((name) => ({ id: name, name })),
+      })),
+      { id: "iteration", name: "Iteration", dataType: "TEXT" },
+      { id: "date", name: "Target date", dataType: "DATE" },
+    ];
+    const project = {
+      id: "project",
+      title: "ReLiS Next — Migration",
+      public: false,
+      url: "https://github.com/orgs/example/projects/7",
+      readme: `${marker} ${repository}`,
+    };
+    const graphql = vi
+      .fn()
+      .mockResolvedValueOnce({ organization: { projectsV2: nodes([project]) }, repository: { id: "repo" } })
+      .mockResolvedValueOnce({ m0: { projectV2: { id: "project" } } })
+      .mockRejectedValueOnce(
+        new Error("GitHub GraphQL rejected the request (FORBIDDEN; paths: m0); partial data is not accepted."),
+      )
+      .mockResolvedValueOnce({ node: { fields: nodes(fields), views: nodes(viewDefinitions) } });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const result = await configureProject({ graphql, request: vi.fn() }, repository);
+      expect(result).toMatchObject({ public: false, visibilityRequiresMaintainer: true });
+      expect(graphql.mock.calls[1]?.[1]).toMatchObject({ v0: { projectId: "project" } });
+      expect(graphql.mock.calls[1]?.[1].v0).not.toHaveProperty("public");
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${project.url}/settings`));
+    } finally {
+      warn.mockRestore();
+    }
+  });
   it("verifies public saved views and live filter counts rather than assuming mutations worked", async () => {
     const current = {
       public: true,

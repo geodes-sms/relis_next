@@ -127,6 +127,13 @@ The organization-owned App needs organization Projects write and repository
 Issues write/Pull requests read. Installation tokens are short-lived and revoked
 at process exit. Never paste tokens or PEM keys into logs or issues.
 
+Repository Contents remains read-only. GitHub may require Contents write to link
+a Project to the repository's Projects tab; this optional one-time link can be
+added by a maintainer in that tab. Tracking and public dashboard links work
+independently of that link and do not need code-write permission. Interrupted
+Project creation resumes only when GitHub identifies the creator as this App's
+bot; an unmarked human Project with the same title is never adopted automatically.
+
 From the repository root, `node tooling/tracking/run.mjs` is read-only and uses
 `GITHUB_TOKEN`. It writes snapshots, Markdown and Mermaid under ignored
 `artifacts/project-tracking/`. Publishing uses `--publish` and App credentials.

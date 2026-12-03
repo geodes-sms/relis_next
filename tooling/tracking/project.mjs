@@ -100,13 +100,27 @@ export async function configureProject(client, repository) {
       "updateProjectV2",
       {
         projectId: project.id,
-        public: true,
         shortDescription: "Migration delivery, native dependencies, review queue and release evidence.",
         readme: `${marker} ${repository}\n\nPublic delivery tracking. Dates and estimates are unconfirmed. GitHub Issues own requirements and dependencies. Generated reports link from the repository tracking issue. Project policy: https://github.com/geodes-sms/relis_migration/blob/main/context/project-tracking.md`,
       },
       "projectV2 { id public }",
     ),
   ]);
+  if (!project.public) {
+    try {
+      await mutate(client, [
+        operation("updateProjectV2", { projectId: project.id, public: true }, "projectV2 { id public }"),
+      ]);
+      project.public = true;
+    } catch (error) {
+      if (!error.message.startsWith("GitHub GraphQL rejected the request (FORBIDDEN;")) throw error;
+      // Some installations allow Project content writes but reserve visibility
+      // for a human administrator. Prepare the board, then fail live verification
+      // with the exact remaining administration step; never report it as public.
+      project.visibilityRequiresMaintainer = true;
+      console.warn(`A maintainer must set Project visibility to Public: ${project.url}/settings`);
+    }
+  }
   // Keep repository linking separate: GitHub can require Contents write for it.
   // Maintainers can link the public Project once from the repository Projects UI;
   // recurring tracking does not need permission to write application contents.
@@ -154,7 +168,7 @@ export async function configureProject(client, repository) {
     if (!views.some((existing) => existing.name === view.name))
       await client.request(`/orgs/${owner}/projectsV2/${project.number}/views`, { method: "POST", body: view });
   }
-  return { ...project, public: true, fields };
+  return { ...project, fields };
 }
 
 export async function baseline(client, snapshot, bootstrap) {
@@ -303,7 +317,10 @@ export async function verifyProject(client, project, analysis) {
     { id: project.id, parents: viewDefinitions[0].filter, baseline: viewDefinitions[4].filter },
   );
   const current = data.node;
-  if (!current?.public) throw new Error("Tracking Project is not public.");
+  if (!current?.public)
+    throw new Error(
+      `Tracking Project is not public. A maintainer must set visibility to Public at ${project.url}/settings, then rerun tracking.`,
+    );
   const views = complete(current.views, "verification views");
   for (const definition of viewDefinitions) {
     if (
