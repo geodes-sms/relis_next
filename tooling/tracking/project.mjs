@@ -63,7 +63,7 @@ export async function configureProject(client, repository) {
   const [owner, name] = repository.split("/");
   const data = await client.graphql(
     `query($owner:String!,$name:String!) {
-    organization(login:$owner) { id projectsV2(first:100) { nodes { id title number url readme public creator { login } } pageInfo { hasNextPage } } }
+    organization(login:$owner) { id projectsV2(first:100) { nodes { id title number url readme public creator { login __typename } } pageInfo { hasNextPage } } }
     repository(owner:$owner,name:$name) { id }
   }`,
     { owner, name },
@@ -76,7 +76,8 @@ export async function configureProject(client, repository) {
       project.title === title &&
       !project.readme &&
       client.appSlug &&
-      project.creator?.login?.toLowerCase() === `${client.appSlug}[bot]`.toLowerCase(),
+      project.creator?.__typename === "Bot" &&
+      project.creator.login.toLowerCase().replace(/\[bot\]$/, "") === client.appSlug.toLowerCase(),
   );
   if (
     matches.length > 1 ||
