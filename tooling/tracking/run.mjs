@@ -1,7 +1,7 @@
 import { mkdir, writeFile, appendFile } from "node:fs/promises";
 import { collect, githubClient, installationClient } from "./github.mjs";
 import { analyze, graph, report } from "./model.mjs";
-import { baseline, configureProject, syncItems, publish } from "./project.mjs";
+import { baseline, configureProject, syncItems, publish, verifyProject } from "./project.mjs";
 
 const flags = new Set(process.argv.slice(2));
 if (
@@ -38,7 +38,9 @@ try {
     const milestone = await baseline(client, snapshot, flags.has("--bootstrap"));
     const analysis = analyze(snapshot, { milestone: milestone.number });
     const items = await syncItems(client, project, analysis, snapshot.pulls);
+    const verification = await verifyProject(client, project, analysis);
     result = await publish(client, snapshot, project, milestone, roles, items);
+    result.verification = verification;
   } else {
     const analysis = analyze(snapshot);
     result = { analysis, markdown: report(analysis, roles), mode: "read-only; no fixed milestone filter" };

@@ -11,6 +11,8 @@ import {
   mutate,
   upsertComment,
   syncItems,
+  verifyProject,
+  viewDefinitions,
 } from "../../../tooling/tracking/project.mjs";
 
 const repository = "example/relis";
@@ -277,6 +279,28 @@ describe("GitHub collection boundaries", () => {
 });
 
 describe("safe Project synchronization", () => {
+  it("verifies public saved views and live filter counts rather than assuming mutations worked", async () => {
+    const current = {
+      public: true,
+      views: nodes(viewDefinitions.map((view) => ({ ...view, layout: `${view.layout.toUpperCase()}_LAYOUT` }))),
+      parents: { totalCount: 1 },
+      baseline: { totalCount: 1 },
+    };
+    const client = { graphql: vi.fn().mockResolvedValue({ node: current }) };
+    const analysis = analyze(snapshot([issue(1, { milestone: 7 }), issue(2, { parent: 1, milestone: 7 })]), {
+      now,
+      milestone: 7,
+    });
+    await expect(verifyProject(client, { id: "project" }, analysis)).resolves.toMatchObject({
+      public: true,
+      views: 5,
+      baselineLeaves: 1,
+    });
+    current.baseline.totalCount = 0;
+    await expect(verifyProject(client, { id: "project" }, analysis)).rejects.toThrow("filters do not match");
+    current.public = false;
+    await expect(verifyProject(client, { id: "project" }, analysis)).rejects.toThrow("not public");
+  });
   it("adds missing content once, updates derived fields, and leaves estimates and manual Ready intact", async () => {
     const definitions: Record<string, string[]> = {
       Status: ["Backlog", "Ready", "In progress", "In review", "Done", "Retired"],

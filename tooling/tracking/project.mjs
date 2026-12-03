@@ -279,6 +279,39 @@ export async function syncItems(client, project, analysis, pulls) {
   return { added: missing.length, updatedFields: updates.length, invalidReady, unsized, unprioritized };
 }
 
+/** Verify visibility, saved views and filter semantics against the live Project. */
+export async function verifyProject(client, project, analysis) {
+  const data = await client.graphql(
+    `query($id:ID!,$parents:String!,$baseline:String!) { node(id:$id) { ... on ProjectV2 {
+    public views(first:100) { nodes { name filter layout } pageInfo { hasNextPage } }
+    parents:items(first:1,query:$parents) { totalCount }
+    baseline:items(first:1,query:$baseline) { totalCount }
+  } } }`,
+    { id: project.id, parents: viewDefinitions[0].filter, baseline: viewDefinitions[4].filter },
+  );
+  const current = data.node;
+  if (!current?.public) throw new Error("Tracking Project is not public.");
+  const views = complete(current.views, "verification views");
+  for (const definition of viewDefinitions) {
+    if (
+      !views.some(
+        (view) =>
+          view.name === definition.name &&
+          view.filter === definition.filter &&
+          view.layout.toLowerCase().replace("_layout", "") === definition.layout,
+      )
+    )
+      throw new Error(`Missing/changed tracking view ${definition.name}.`);
+  }
+  const parents = analysis.rows.filter((row) => !row.leaf).length;
+  const leaves = analysis.rows.filter((row) => row.leaf && row.inBaseline).length;
+  if (current.parents.totalCount !== parents || current.baseline.totalCount !== leaves)
+    throw new Error(
+      "Project filters do not match the native issue baseline; inspect saved view syntax and field synchronization.",
+    );
+  return { public: true, views: viewDefinitions.length, parents, baselineLeaves: leaves };
+}
+
 /** Only comments owned by this App and the exact marker may be changed. */
 export async function upsertComment(client, repository, number, key, content) {
   const path = `/repos/${repository}/issues/${number}/comments`;
