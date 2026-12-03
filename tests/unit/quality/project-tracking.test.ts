@@ -234,19 +234,17 @@ describe("GitHub collection boundaries", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("bounds public validation diagnostics and redacts credential forms", async () => {
-    const fetcher = vi
-      .fn()
-      .mockResolvedValue(
-        response({
-          errors: [
-            {
-              type: "UNPROCESSABLE",
-              path: ["m0"],
-              message: `Constraint failed private-token ghp_sensitivecredential123 ${"x".repeat(1000)}`,
-            },
-          ],
-        }),
-      );
+    const fetcher = vi.fn().mockResolvedValue(
+      response({
+        errors: [
+          {
+            type: "UNPROCESSABLE",
+            path: ["m0"],
+            message: `Constraint failed private-token ghp_sensitivecredential123 ${"x".repeat(1000)}`,
+          },
+        ],
+      }),
+    );
     let message = "";
     try {
       await githubClient("private-token", { fetcher }).graphql("mutation {}");
@@ -425,6 +423,7 @@ describe("safe Project synchronization", () => {
               expect(Object.keys(variables)).toHaveLength(1);
               return { m0: { item: { id: `item-${nextItem++}` } } };
             }
+            expect(Object.keys(variables).length).toBeLessThanOrEqual(5);
             expect(JSON.stringify(variables)).not.toContain('"fieldId":"Size"');
             expect(JSON.stringify(variables)).not.toContain('"fieldId":"Priority"');
             return Object.fromEntries(

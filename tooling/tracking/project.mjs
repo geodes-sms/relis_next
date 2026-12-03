@@ -306,7 +306,7 @@ export async function syncItems(client, project, analysis, pulls) {
         );
     }
   }
-  await mutate(client, updates, { batchSize: 20 });
+  await mutate(client, updates, { batchSize: 5 });
   return { added: missing.length, updatedFields: updates.length, invalidReady, unsized, unprioritized };
 }
 
