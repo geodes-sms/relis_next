@@ -22,7 +22,7 @@ Target window: summer 2027. Exact release and internship dates are unconfirmed. 
 | Open issues outside the baseline | 0 |
 | Blocked open baseline leaf issues, including ancestor/sequence gates | 269 |
 | Unassigned open baseline leaf issues | 270 |
-| Open non-draft PRs | 0 |
+| Open non-draft PRs | 1 |
 
 Closed-as-completed is GitHub state, not an independent assertion that all acceptance criteria, human review, or parity gates passed. Parent and PR counts are excluded from leaf completion counts.
 
@@ -34,7 +34,7 @@ These are candidates for human prioritization, not authorization for an agent to
 
 ### Review queue
 
-No open non-draft PRs.
+- [#342](https://github.com/geodes-sms/relis_next/pull/342): 0 days (PR opened; review-request time unavailable).
 
 ### Dependency overview
 
