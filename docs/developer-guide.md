@@ -115,9 +115,10 @@ parity, backups/restores, or existing-data cutover; see [deployment](deployment.
 The [Project tracking workflow](../.github/workflows/project-tracking.yml) reads
 native issue relationships and open PRs, reconciles the public organization
 Project, and maintains App-owned graph/report comments. It runs daily at 12:17
-UTC and on issue/PR changes after merge. A temporary feature-branch push trigger
-permits the initial setup before merge. PR events check out trusted default-branch
-code; the App private key never reaches a contributor's PR checkout.
+UTC and on issue/PR changes after merge; maintainers can also dispatch it manually.
+All runs check out trusted default-branch code; the App private key never reaches
+a contributor's PR checkout. The temporary feature-branch trigger used to verify
+the initial setup has been removed.
 
 Maintainers configure Actions variable `RELIS_TRACKING_APP_ID`, secret
 `RELIS_TRACKING_APP_PRIVATE_KEY`, and variables `RELIS_TRACKING_LEAD` and

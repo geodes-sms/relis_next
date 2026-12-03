@@ -1,8 +1,6 @@
 name: Project tracking
 
 on:
-  push:
-    branches: [codex/issue-project-tracking]
   issues:
     types: [opened, edited, closed, reopened, assigned, unassigned, labeled, unlabeled, milestoned, demilestoned]
   pull_request_target:
@@ -33,7 +31,7 @@ jobs:
       # a contributor's PR head in a job holding the installation private key.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'push' && github.ref || github.event.repository.default_branch }}
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -44,7 +42,7 @@ jobs:
           RELIS_TRACKING_APP_PRIVATE_KEY: ${{ secrets.RELIS_TRACKING_APP_PRIVATE_KEY }}
           RELIS_TRACKING_LEAD: ${{ vars.RELIS_TRACKING_LEAD }}
           RELIS_TRACKING_REVIEWERS: ${{ vars.RELIS_TRACKING_REVIEWERS }}
-          BOOTSTRAP: ${{ github.event_name == 'push' || inputs.bootstrap == true }}
+          BOOTSTRAP: ${{ inputs.bootstrap == true }}
         run: |
           if [ "$BOOTSTRAP" = true ]; then
             node tooling/tracking/run.mjs --publish --bootstrap

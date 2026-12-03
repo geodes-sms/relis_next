@@ -393,17 +393,15 @@ describe("safe Project synchronization", () => {
       fieldValues: nodes(),
     });
     const client = {
-      graphql: vi
-        .fn()
-        .mockImplementation((query: string, variables: { filter?: string }) =>
-          query.includes("views(first")
-            ? { node: current }
-            : {
-                node: {
-                  items: { ...nodes([item(variables.filter?.includes("Parent") ? issue(1) : leaf)]), totalCount: 999 },
-                },
+      graphql: vi.fn().mockImplementation((query: string, variables: { filter?: string }) =>
+        query.includes("views(first")
+          ? { node: current }
+          : {
+              node: {
+                items: { ...nodes([item(variables.filter?.includes("Parent") ? issue(1) : leaf)]), totalCount: 999 },
               },
-        ),
+            },
+      ),
     };
     const analysis = analyze(snapshot([issue(1, { milestone: 7 }), issue(2, { parent: 1, milestone: 7 })]), {
       now,
