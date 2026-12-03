@@ -225,6 +225,7 @@ describe("GitHub collection boundaries", () => {
     const fetcher = vi
       .fn()
       .mockResolvedValueOnce(response([{ id: 42, account: { login: "example" } }]))
+      .mockResolvedValueOnce(response({ slug: "tracking" }))
       .mockResolvedValueOnce(response({ token: "installation-token" }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     const client = await installationClient({
@@ -248,7 +249,8 @@ describe("GitHub collection boundaries", () => {
     expect(payload.iss).toBe("123");
     expect(payload.exp - payload.iat).toBe(600);
     await client.revoke();
-    expect(fetcher.mock.calls[2]?.[1]).toMatchObject({ method: "DELETE" });
+    expect(client.appSlug).toBe("tracking");
+    expect(fetcher.mock.calls[3]?.[1]).toMatchObject({ method: "DELETE" });
   });
   it("rejects invalid keys", async () => {
     await expect(installationClient({ appId: "123", privateKey: "invalid", owner: "example" })).rejects.toThrow(
@@ -431,7 +433,7 @@ describe("safe Project synchronization", () => {
     expect(client.graphql).toHaveBeenCalledTimes(1);
   });
   it("recovers this App's interrupted Project creation without adopting a human Project", async () => {
-    const project = { id: "owned", title: "ReLiS Next — Migration", readme: "", creator: { login: "tracking[bot]" } };
+    const project = { id: "owned", title: "ReLiS Next — Migration", readme: "", creator: { login: "Tracking[bot]" } };
     const graphql = vi
       .fn()
       .mockResolvedValueOnce({ organization: { projectsV2: nodes([project]) }, repository: { id: "repo" } })

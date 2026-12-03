@@ -76,14 +76,16 @@ export async function configureProject(client, repository) {
       project.title === title &&
       !project.readme &&
       client.appSlug &&
-      project.creator?.login === `${client.appSlug}[bot]`,
+      project.creator?.login?.toLowerCase() === `${client.appSlug}[bot]`.toLowerCase(),
   );
   if (
     matches.length > 1 ||
     (!matches.length &&
       (interrupted.length > 1 || projects.some((project) => project.title === title && !interrupted.includes(project))))
   )
-    throw new Error("Ambiguous/unmanaged tracking Project; resolve ownership before creating another.");
+    throw new Error(
+      `Ambiguous/unmanaged tracking Project; resolve ownership before creating another. App: ${client.appSlug ?? "unknown"}; matching titles: ${JSON.stringify(projects.filter((project) => project.title === title).map((project) => ({ number: project.number, creator: project.creator?.login, emptyReadme: !project.readme })))}.`,
+    );
   let project = matches[0] ?? interrupted[0];
   if (!project) {
     [project] = (

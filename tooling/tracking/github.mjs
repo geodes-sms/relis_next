@@ -84,11 +84,12 @@ export async function installationClient({ appId, privateKey, owner, fetcher = f
   );
   if (matching.length !== 1)
     throw new Error("The tracking App must have one installation in the configured organization.");
+  const metadata = await app.request("/app");
   const result = await app.request(`/app/installations/${matching[0].id}/access_tokens`, { method: "POST", body: {} });
   const client = githubClient(text(result.token, "installation token"), { fetcher });
   return {
     ...client,
-    appSlug: matching[0].app_slug,
+    appSlug: text(metadata.slug, "App slug"),
     revoke: () => client.request("/installation/token", { method: "DELETE" }),
   };
 }
