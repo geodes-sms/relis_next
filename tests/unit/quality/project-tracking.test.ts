@@ -396,7 +396,10 @@ describe("safe Project synchronization", () => {
         .mockImplementation(
           (query: string, variables: Record<string, { value?: { singleSelectOptionId: string } }>) => {
             if (query.startsWith("query")) return { node: { items: nodes(items) } };
-            if (query.includes("addProject")) return { m0: { item: { id: "item-2" } } };
+            if (query.includes("addProject")) {
+              expect(Object.keys(variables)).toHaveLength(1);
+              return { m0: { item: { id: "item-2" } } };
+            }
             expect(JSON.stringify(variables)).not.toContain('"fieldId":"Size"');
             expect(JSON.stringify(variables)).not.toContain('"fieldId":"Priority"');
             return Object.fromEntries(
@@ -455,15 +458,13 @@ describe("safe Project synchronization", () => {
   it("uses small resumable batches for expensive issue updates", async () => {
     const issues = Array.from({ length: 13 }, (_, index) => issue(index + 1));
     const client = {
-      pages: vi
-        .fn()
-        .mockResolvedValue([
-          {
-            number: 7,
-            node_id: "milestone",
-            description: `${marker}\nBaseline issue numbers: ${issues.map((issue) => issue.number).join(",")}`,
-          },
-        ]),
+      pages: vi.fn().mockResolvedValue([
+        {
+          number: 7,
+          node_id: "milestone",
+          description: `${marker}\nBaseline issue numbers: ${issues.map((issue) => issue.number).join(",")}`,
+        },
+      ]),
       graphql: vi
         .fn()
         .mockImplementation((_query: string, variables: Record<string, { id: string }>) =>

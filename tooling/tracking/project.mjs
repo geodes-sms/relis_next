@@ -263,6 +263,7 @@ export async function syncItems(client, project, analysis, pulls) {
     missing.map((target) =>
       operation("addProjectV2ItemById", { projectId: project.id, contentId: target.id }, "item { id }"),
     ),
+    { batchSize: 1 },
   );
   added.forEach((result, index) =>
     items.push({
@@ -305,7 +306,7 @@ export async function syncItems(client, project, analysis, pulls) {
         );
     }
   }
-  await mutate(client, updates);
+  await mutate(client, updates, { batchSize: 20 });
   return { added: missing.length, updatedFields: updates.length, invalidReady, unsized, unprioritized };
 }
 
