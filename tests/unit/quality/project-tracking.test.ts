@@ -430,6 +430,22 @@ describe("safe Project synchronization", () => {
     await expect(configureProject(client, repository)).rejects.toThrow("Ambiguous/unmanaged");
     expect(client.graphql).toHaveBeenCalledTimes(1);
   });
+  it("recovers this App's interrupted Project creation without adopting a human Project", async () => {
+    const project = { id: "owned", title: "ReLiS Next — Migration", readme: "", creator: { login: "tracking[bot]" } };
+    const graphql = vi
+      .fn()
+      .mockResolvedValueOnce({ organization: { projectsV2: nodes([project]) }, repository: { id: "repo" } })
+      .mockRejectedValueOnce(new Error("stop at update"));
+    await expect(configureProject({ graphql, appSlug: "tracking" }, repository)).rejects.toThrow("stop at update");
+    expect(graphql.mock.calls[1]?.[0]).toContain("updateProjectV2");
+    expect(graphql.mock.calls[1]?.[0]).not.toContain("createProjectV2");
+    project.creator.login = "human";
+    const other = vi.fn().mockResolvedValue({ organization: { projectsV2: nodes([project]) } });
+    await expect(configureProject({ graphql: other, appSlug: "tracking" }, repository)).rejects.toThrow(
+      "Ambiguous/unmanaged",
+    );
+    expect(other).toHaveBeenCalledTimes(1);
+  });
   it("batches mutations without retrying or continuing after a partial failure", async () => {
     const client = { graphql: vi.fn().mockRejectedValue(new Error("partial data")) };
     const operations = Array.from({ length: 25 }, () => ({

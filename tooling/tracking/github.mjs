@@ -40,7 +40,12 @@ export function githubClient(token, { fetcher = fetch } = {}) {
     const result = await request("/graphql", { method: "POST", body: { query, variables } });
     if (result.errors?.length || !result.data) {
       const types = [...new Set((result.errors ?? []).map((error) => error.type ?? "GRAPHQL_ERROR"))];
-      throw new Error(`GitHub GraphQL rejected the request (${types.join(", ")}); partial data is not accepted.`);
+      const paths = (result.errors ?? [])
+        .map((error) => (error.path ?? []).join("."))
+        .filter((path) => /^[a-z\d_.]+$/i.test(path));
+      throw new Error(
+        `GitHub GraphQL rejected the request (${types.join(", ")}; paths: ${paths.join(", ") || "unavailable"}); partial data is not accepted.`,
+      );
     }
     return result.data;
   }
@@ -81,7 +86,11 @@ export async function installationClient({ appId, privateKey, owner, fetcher = f
     throw new Error("The tracking App must have one installation in the configured organization.");
   const result = await app.request(`/app/installations/${matching[0].id}/access_tokens`, { method: "POST", body: {} });
   const client = githubClient(text(result.token, "installation token"), { fetcher });
-  return { ...client, revoke: () => client.request("/installation/token", { method: "DELETE" }) };
+  return {
+    ...client,
+    appSlug: matching[0].app_slug,
+    revoke: () => client.request("/installation/token", { method: "DELETE" }),
+  };
 }
 
 const issueQuery = `query($owner:String!,$name:String!,$after:String) {
