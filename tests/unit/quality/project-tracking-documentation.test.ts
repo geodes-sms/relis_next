@@ -59,8 +59,8 @@ describe("documentation derived from the native tracking model", () => {
   });
   it("is byte-for-byte stable across API ordering and generation timestamps", () => {
     const issues = [issue(1), issue(2, { parent: 1 }), issue(3)];
-    expect(documentation(result(issues), roles)).toEqual(
-      documentation(result([...issues].reverse(), "2026-12-03T12:29:00Z"), roles),
+    expect(documentation({ ...result(issues), invalidReady: [3, 2] }, roles)).toEqual(
+      documentation({ ...result([...issues].reverse(), "2026-12-03T12:29:00Z"), invalidReady: [2, 3] }, roles),
     );
     expect(documentation(result(), roles)["progress.md"]).not.toContain(now);
   });

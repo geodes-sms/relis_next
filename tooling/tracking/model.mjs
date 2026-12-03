@@ -232,7 +232,10 @@ export function report(
           `Open baseline leaves without a size: ${planning.unsized}; without a priority: ${planning.unprioritized}.`,
           ...(planning.invalidReady.length
             ? [
-                `Human review required: Ready issues with unresolved gates or no owner: ${planning.invalidReady.map((number) => `#${number}`).join(", ")}.`,
+                `Human review required: Ready issues with unresolved gates or no owner: ${[...planning.invalidReady]
+                  .sort((a, b) => a - b)
+                  .map((number) => `#${number}`)
+                  .join(", ")}.`,
               ]
             : []),
         ]
