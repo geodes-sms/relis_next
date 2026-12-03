@@ -31,10 +31,12 @@ export const viewDefinitions = [
 ];
 
 /** Execute bounded mutation batches; never retry an unknown outcome. */
-export async function mutate(client, operations) {
+export async function mutate(client, operations, { batchSize = 20 } = {}) {
+  if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 20)
+    throw new Error("Mutation batch size must be between 1 and 20.");
   const results = [];
-  for (let start = 0; start < operations.length; start += 20) {
-    const batch = operations.slice(start, start + 20);
+  for (let start = 0; start < operations.length; start += batchSize) {
+    const batch = operations.slice(start, start + batchSize);
     const variables = {};
     const declarations = [];
     const fields = batch.map((operation, index) => {
@@ -208,6 +210,7 @@ export async function baseline(client, snapshot, bootstrap) {
       missing.map((issue) =>
         operation("updateIssue", { id: issue.id, milestoneId: milestone.node_id }, "issue { id }"),
       ),
+      { batchSize: 5 },
     );
     for (const issue of missing) issue.milestone = milestone.number;
   }

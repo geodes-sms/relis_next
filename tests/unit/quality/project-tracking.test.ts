@@ -452,6 +452,32 @@ describe("safe Project synchronization", () => {
     await expect(baseline(client, snapshot([issue(1)]), false)).rejects.toThrow("bootstrap explicitly");
     expect(client.request).not.toHaveBeenCalled();
   });
+  it("uses small resumable batches for expensive issue updates", async () => {
+    const issues = Array.from({ length: 13 }, (_, index) => issue(index + 1));
+    const client = {
+      pages: vi
+        .fn()
+        .mockResolvedValue([
+          {
+            number: 7,
+            node_id: "milestone",
+            description: `${marker}\nBaseline issue numbers: ${issues.map((issue) => issue.number).join(",")}`,
+          },
+        ]),
+      graphql: vi
+        .fn()
+        .mockImplementation((_query: string, variables: Record<string, { id: string }>) =>
+          Object.fromEntries(
+            Object.keys(variables).map((key) => [key.replace("v", "m"), { issue: { id: variables[key]?.id } }]),
+          ),
+        ),
+      request: vi.fn(),
+    };
+    await baseline(client, snapshot(issues), true);
+    expect(client.graphql.mock.calls.map((call) => Object.keys(call[1] as object).length)).toEqual([5, 5, 3]);
+    await expect(mutate(client, [], { batchSize: 0 })).rejects.toThrow("between 1 and 20");
+    expect(issues.every((issue) => issue.milestone === 7)).toBe(true);
+  });
   it("records the initial manifest and excludes retired/admin issues", async () => {
     const client = {
       pages: vi.fn().mockResolvedValue([]),
