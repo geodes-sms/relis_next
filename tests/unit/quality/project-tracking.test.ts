@@ -381,14 +381,30 @@ describe("safe Project synchronization", () => {
       warn.mockRestore();
     }
   });
-  it("verifies public saved views and live filter counts rather than assuming mutations worked", async () => {
+  it("verifies returned view membership even when counts are stale or wrong members have the same count", async () => {
     const current = {
       public: true,
       views: nodes(viewDefinitions.map((view) => ({ ...view, layout: `${view.layout.toUpperCase()}_LAYOUT` }))),
-      parents: { totalCount: 1 },
-      baseline: { totalCount: 1 },
     };
-    const client = { graphql: vi.fn().mockResolvedValue({ node: current }) };
+    let leaf = issue(2);
+    const item = (row: ReturnType<typeof issue>) => ({
+      id: `item-${row.number}`,
+      content: { id: row.id, url: row.url },
+      fieldValues: nodes(),
+    });
+    const client = {
+      graphql: vi
+        .fn()
+        .mockImplementation((query: string, variables: { filter?: string }) =>
+          query.includes("views(first")
+            ? { node: current }
+            : {
+                node: {
+                  items: { ...nodes([item(variables.filter?.includes("Parent") ? issue(1) : leaf)]), totalCount: 999 },
+                },
+              },
+        ),
+    };
     const analysis = analyze(snapshot([issue(1, { milestone: 7 }), issue(2, { parent: 1, milestone: 7 })]), {
       now,
       milestone: 7,
@@ -398,11 +414,69 @@ describe("safe Project synchronization", () => {
       views: 5,
       baselineLeaves: 1,
     });
-    current.baseline.totalCount = 0;
-    await expect(verifyProject(client, { id: "project" }, analysis)).rejects.toThrow("filters do not match");
+    leaf = issue(3);
+    await expect(verifyProject(client, { id: "project" }, analysis, { settleMs: 0 })).rejects.toThrow(
+      "filters do not match",
+    );
     current.public = false;
     await expect(verifyProject(client, { id: "project" }, analysis)).rejects.toThrow("not public");
   });
+  it.each([true, false])(
+    "refreshes only missing derived-field indexes once and rejects persistent disagreement (settles=%s)",
+    async (settles) => {
+      const analysis = analyze(
+        snapshot([issue(1, { ...complete, milestone: 7 }), issue(2, { ...complete, parent: 1, milestone: 7 })]),
+        { now, milestone: 7 },
+      );
+      const fields = [
+        {
+          id: "work",
+          name: "Work level",
+          options: [
+            { id: "parent", name: "Parent" },
+            { id: "leaf", name: "Leaf" },
+          ],
+        },
+        { id: "baseline", name: "Release baseline", options: [{ id: "v1", name: "V1" }] },
+      ];
+      const items = analysis.rows.map((row) => ({
+        id: `item-${row.number}`,
+        content: { id: row.id, url: row.url },
+        fieldValues: nodes([
+          { field: { name: "Size" }, optionId: "XL" },
+          { field: { name: "Status" }, optionId: "Done" },
+        ]),
+      }));
+      let indexed = false;
+      const writes: string[] = [];
+      const graphql = vi.fn().mockImplementation((query: string, variables: Record<string, unknown>) => {
+        if (query.includes("views(first"))
+          return {
+            node: {
+              public: true,
+              views: nodes(viewDefinitions.map((view) => ({ ...view, layout: `${view.layout.toUpperCase()}_LAYOUT` }))),
+            },
+          };
+        if (query.startsWith("query")) {
+          const filter = variables.filter as string | null;
+          const selected = !filter ? items : filter.includes("Parent") ? (indexed ? [items[0]] : []) : [items[1]];
+          return { node: { items: nodes(selected) } };
+        }
+        const input = variables.v0 as { fieldId: string; itemId: string };
+        expect(["work", "baseline"]).toContain(input.fieldId);
+        expect(input.itemId).toBe("item-1");
+        writes.push(`${query.includes("clearProject") ? "clear" : "restore"}:${input.fieldId}`);
+        if (query.includes("updateProject") && input.fieldId === "baseline" && settles) indexed = true;
+        return { m0: { projectV2Item: { id: input.itemId } } };
+      });
+      const promise = verifyProject({ graphql }, { id: "project", fields }, analysis, { settleMs: 0 });
+      if (settles)
+        await expect(promise).resolves.toMatchObject({ refreshedIndexItems: 1, parents: 1, baselineLeaves: 1 });
+      else await expect(promise).rejects.toThrow("missing: #1");
+      expect(writes).toEqual(["clear:work", "restore:work", "clear:baseline", "restore:baseline"]);
+      expect(items[0]?.fieldValues.nodes).toContainEqual({ field: { name: "Size" }, optionId: "XL" });
+    },
+  );
   it("adds missing content once, updates derived fields, and leaves estimates and manual Ready intact", async () => {
     const definitions: Record<string, string[]> = {
       Status: ["Backlog", "Ready", "In progress", "In review", "Done", "Retired"],

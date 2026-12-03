@@ -133,6 +133,13 @@ token to this repository. If GitHub reserves visibility changes for a human admi
 set the created Project to Public once in its settings and rerun. Public visibility
 and saved view/filter counts are verified before report publication.
 
+Verification compares the actual paginated view members with native issue URLs,
+including a check for unexpected or duplicate items. After an API timeout, GitHub
+can retain correct stored values while omitting an item from search. The workflow
+allows one controlled clear/restore of only its derived Work level and Release
+baseline values for known missing items, then rereads the views. Human planning
+fields remain untouched; persistent disagreement fails with missing issue numbers.
+
 The tracking App needs no Contents, Checks or Actions permissions; workflow checkout
 uses the built-in read-only GITHUB_TOKEN. GitHub may require Contents write to link
 a Project to the repository's Projects tab; this optional one-time link can be

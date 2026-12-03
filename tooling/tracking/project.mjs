@@ -233,17 +233,17 @@ export function desiredStatus(row, current) {
   return ["Ready", "In progress", "In review"].includes(current) ? current : "Backlog";
 }
 
-export async function syncItems(client, project, analysis, pulls) {
+async function projectItems(client, projectId, filter = null) {
   const items = [];
   let after = null;
   const cursors = new Set();
   for (let page = 0; page < 100; page++) {
     const data = await client.graphql(
-      `query($id:ID!,$after:String) { node(id:$id) { ... on ProjectV2 { items(first:100,after:$after) {
-      nodes { id content { ... on Issue { id } ... on PullRequest { id } } fieldValues(first:100) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id name } } } } pageInfo { hasNextPage } } }
+      `query($id:ID!,$after:String,$filter:String) { node(id:$id) { ... on ProjectV2 { items(first:100,after:$after,query:$filter) {
+      nodes { id content { ... on Issue { id url } ... on PullRequest { id url } } fieldValues(first:100) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id name } } } } pageInfo { hasNextPage } } }
       pageInfo { hasNextPage endCursor }
     } } } }`,
-      { id: project.id, after },
+      { id: projectId, after, filter },
     );
     const connection = data.node?.items;
     if (!Array.isArray(connection?.nodes)) throw new Error("Incomplete Project items.");
@@ -254,6 +254,11 @@ export async function syncItems(client, project, analysis, pulls) {
     cursors.add(after);
   }
   for (const item of items) complete(item.fieldValues, "item field values");
+  return items;
+}
+
+export async function syncItems(client, project, analysis, pulls) {
+  const items = await projectItems(client, project.id);
   const targets = [
     ...analysis.rows,
     ...pulls.map((pull) => ({
@@ -320,14 +325,12 @@ export async function syncItems(client, project, analysis, pulls) {
 }
 
 /** Verify visibility, saved views and filter semantics against the live Project. */
-export async function verifyProject(client, project, analysis) {
+export async function verifyProject(client, project, analysis, { settleMs = 2000 } = {}) {
   const data = await client.graphql(
-    `query($id:ID!,$parents:String!,$baseline:String!) { node(id:$id) { ... on ProjectV2 {
+    `query($id:ID!) { node(id:$id) { ... on ProjectV2 {
     public views(first:100) { nodes { name filter layout } pageInfo { hasNextPage } }
-    parents:items(first:1,query:$parents) { totalCount }
-    baseline:items(first:1,query:$baseline) { totalCount }
   } } }`,
-    { id: project.id, parents: viewDefinitions[0].filter, baseline: viewDefinitions[4].filter },
+    { id: project.id },
   );
   const current = data.node;
   if (!current?.public)
@@ -346,13 +349,75 @@ export async function verifyProject(client, project, analysis) {
     )
       throw new Error(`Missing/changed tracking view ${definition.name}.`);
   }
-  const parents = analysis.rows.filter((row) => !row.leaf).length;
-  const leaves = analysis.rows.filter((row) => row.leaf && row.inBaseline).length;
-  if (current.parents.totalCount !== parents || current.baseline.totalCount !== leaves)
+  const groups = [
+    { filter: viewDefinitions[0].filter, expected: analysis.rows.filter((row) => !row.leaf) },
+    { filter: viewDefinitions[4].filter, expected: analysis.rows.filter((row) => row.leaf && row.inBaseline) },
+  ];
+  async function differences() {
+    const missing = new Map();
+    let unexpected = 0;
+    const counts = [];
+    for (const group of groups) {
+      const items = await projectItems(client, project.id, group.filter);
+      const urls = new Set(items.map((item) => item.content?.url));
+      const expected = new Set(group.expected.map((row) => row.url));
+      for (const row of group.expected) if (!urls.has(row.url)) missing.set(row.url, row);
+      unexpected += items.filter((item) => !expected.has(item.content?.url)).length + items.length - urls.size;
+      counts.push(`${items.length}/${expected.size}`);
+    }
+    return { missing: [...missing.values()], unexpected, counts };
+  }
+  let difference = await differences();
+  const mismatched = () => difference.missing.length > 0 || difference.unexpected > 0;
+  let refreshedIndexItems = 0;
+  // A vendor timeout can leave correct stored values absent from search. Refresh
+  // only known, missing records and automation-owned derived fields, once. Never
+  // touch human planning fields or unknown/extra Project records to force a pass.
+  if (mismatched() && !difference.unexpected && project.fields?.length) {
+    const all = await projectItems(client, project.id);
+    for (const row of difference.missing) {
+      const item = all.find((item) => item.content?.url === row.url);
+      if (!item) continue;
+      for (const [name, optionName] of [
+        ["Work level", row.leaf ? "Leaf" : "Parent"],
+        ["Release baseline", row.inBaseline ? "V1" : "Outside"],
+      ]) {
+        const field = project.fields.find((field) => field.name === name);
+        const option = field?.options.find((option) => option.name === optionName);
+        if (!option) throw new Error(`Missing Project option ${name}/${optionName}.`);
+        await mutate(client, [
+          operation(
+            "clearProjectV2ItemFieldValue",
+            { projectId: project.id, itemId: item.id, fieldId: field.id },
+            "projectV2Item { id }",
+          ),
+        ]);
+        await mutate(client, [
+          operation(
+            "updateProjectV2ItemFieldValue",
+            { projectId: project.id, itemId: item.id, fieldId: field.id, value: { singleSelectOptionId: option.id } },
+            "projectV2Item { id }",
+          ),
+        ]);
+      }
+      refreshedIndexItems++;
+    }
+    for (let attempt = 0; attempt < 3 && mismatched(); attempt++) {
+      if (settleMs) await new Promise((resolve) => setTimeout(resolve, settleMs));
+      difference = await differences();
+    }
+  }
+  if (mismatched())
     throw new Error(
-      "Project filters do not match the native issue baseline; inspect saved view syntax and field synchronization.",
+      `Project filters do not match native membership (parents and leaves actual/expected: ${difference.counts.join(", ")}; missing: ${difference.missing.map((row) => `#${row.number}`).join(", ") || "none"}; unexpected: ${difference.unexpected}).`,
     );
-  return { public: true, views: viewDefinitions.length, parents, baselineLeaves: leaves };
+  return {
+    public: true,
+    views: viewDefinitions.length,
+    parents: groups[0].expected.length,
+    baselineLeaves: groups[1].expected.length,
+    refreshedIndexItems,
+  };
 }
 
 /** Only comments owned by this App and the exact marker may be changed. */
