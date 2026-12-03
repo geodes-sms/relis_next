@@ -390,6 +390,7 @@ describe("safe Project synchronization", () => {
         ]),
       },
     ];
+    let nextItem = 2;
     const client = {
       graphql: vi
         .fn()
@@ -398,7 +399,7 @@ describe("safe Project synchronization", () => {
             if (query.startsWith("query")) return { node: { items: nodes(items) } };
             if (query.includes("addProject")) {
               expect(Object.keys(variables)).toHaveLength(1);
-              return { m0: { item: { id: "item-2" } } };
+              return { m0: { item: { id: `item-${nextItem++}` } } };
             }
             expect(JSON.stringify(variables)).not.toContain('"fieldId":"Size"');
             expect(JSON.stringify(variables)).not.toContain('"fieldId":"Priority"');
@@ -408,12 +409,20 @@ describe("safe Project synchronization", () => {
           },
         ),
     };
-    const analysis = analyze(snapshot([issue(1, { milestone: 7 }), issue(2, { milestone: 7, blockers: [1] })]), {
-      now,
-      milestone: 7,
-    });
+    const analysis = analyze(
+      snapshot([
+        issue(1, { milestone: 7 }),
+        issue(2, { milestone: 7, blockers: [1] }),
+        issue(3, { milestone: 7, blockers: [1] }),
+      ]),
+      {
+        now,
+        milestone: 7,
+      },
+    );
     const result = await syncItems(client, { id: "project", fields }, analysis, []);
-    expect(result).toMatchObject({ added: 1, invalidReady: [1], unsized: 1, unprioritized: 2 });
+    expect(result).toMatchObject({ added: 2, invalidReady: [1], unsized: 2, unprioritized: 3 });
+    expect(nextItem).toBe(4);
     const writes = JSON.stringify(client.graphql.mock.calls.slice(1));
     const inputs = client.graphql.mock.calls
       .slice(1)
