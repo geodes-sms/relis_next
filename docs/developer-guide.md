@@ -133,7 +133,8 @@ token to this repository. If GitHub reserves visibility changes for a human admi
 set the created Project to Public once in its settings and rerun. Public visibility
 and saved view/filter counts are verified before report publication.
 
-Repository Contents remains read-only. GitHub may require Contents write to link
+The tracking App needs no Contents, Checks or Actions permissions; workflow checkout
+uses the built-in read-only GITHUB_TOKEN. GitHub may require Contents write to link
 a Project to the repository's Projects tab; this optional one-time link can be
 added by a maintainer in that tab. Tracking and public dashboard links work
 independently of that link and do not need code-write permission. Interrupted
