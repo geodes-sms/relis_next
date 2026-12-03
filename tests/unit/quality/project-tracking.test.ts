@@ -233,6 +233,30 @@ describe("GitHub collection boundaries", () => {
     await expect(githubClient("private-token", { fetcher }).request("//untrusted.example")).rejects.toThrow("relative");
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it("bounds public validation diagnostics and redacts credential forms", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(
+        response({
+          errors: [
+            {
+              type: "UNPROCESSABLE",
+              path: ["m0"],
+              message: `Constraint failed private-token ghp_sensitivecredential123 ${"x".repeat(1000)}`,
+            },
+          ],
+        }),
+      );
+    let message = "";
+    try {
+      await githubClient("private-token", { fetcher }).graphql("mutation {}");
+    } catch (error) {
+      message = String(error);
+    }
+    expect(message).toContain("Constraint failed [redacted] [redacted]");
+    expect(message).not.toMatch(/private-token|sensitivecredential/);
+    expect(message.length).toBeLessThan(600);
+  });
   it("uses a bounded, signed App JWT and revokes the short-lived installation token", async () => {
     const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
     const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();

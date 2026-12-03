@@ -43,8 +43,20 @@ export function githubClient(token, { fetcher = fetch } = {}) {
       const paths = (result.errors ?? [])
         .map((error) => (error.path ?? []).join("."))
         .filter((path) => /^[a-z\d_.]+$/i.test(path));
+      // Public mutation validation can explain vendor constraints. Bound it and
+      // redact credentials; authentication and arbitrary server bodies stay out.
+      const validation = (result.errors ?? [])
+        .filter((error) => error.type === "UNPROCESSABLE")
+        .map((error) =>
+          String(error.message ?? "")
+            .split(token)
+            .join("[redacted]")
+            .replace(/(?:gh[pousr]_|github_pat_)[a-z\d_]+/gi, "[redacted]")
+            .replace(/[a-z\d_-]{10,}\.[a-z\d_-]{10,}\.[a-z\d_-]{10,}/gi, "[redacted]")
+            .slice(0, 400),
+        );
       throw new Error(
-        `GitHub GraphQL rejected the request (${types.join(", ")}; paths: ${paths.join(", ") || "unavailable"}); partial data is not accepted.`,
+        `GitHub GraphQL rejected the request (${types.join(", ")}; paths: ${paths.join(", ") || "unavailable"}); partial data is not accepted.${validation.length ? ` Validation: ${validation.join("; ")}` : ""}`,
       );
     }
     return result.data;
