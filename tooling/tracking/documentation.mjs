@@ -22,7 +22,7 @@ export function documentation(result, roles) {
       `Use the [current progress report](progress.md), [global dependency graph](dependencies.md), and [feature graph index](features/index.md).\n\n[Public Project](${projectUrl}) · [Supplementary issue dashboard](${hubUrl})\n\nGitHub issues own scope and relationships. New issues are tracked without automatically entering the V1 baseline. Dependency eligibility does not authorize Ready or implementation.\n\nContent changes are recorded in this branch's commit history; generation timestamps do not produce commits. Failed reconciliation retains the last valid publication. Consult [workflow runs](https://github.com/${analysis.repository}/actions/workflows/project-tracking.yml) to check freshness.\n`,
     "progress.md":
       header("Migration progress", navigation) +
-      report(analysis, { ...roles, projectUrl, planning: result, includeTimestamp: false }) +
+      report(analysis, { ...roles, projectUrl, planning: result, includeTimestamp: false, includeGraph: false }) +
       "\n",
     "dependencies.md":
       header("Global dependency graph", navigation) +

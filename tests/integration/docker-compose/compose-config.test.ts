@@ -8,7 +8,7 @@ import { composeConfigQuiet, isDockerAvailableSync, type ComposeProject, uniqueP
 // without starting any container and without printing resolved
 // development-only placeholder values (POSTGRES_PASSWORD, SeaweedFS
 // credentials, etc.) to the test report — see
-// docs/local-stack.md and this sub-issue's
+// docs/developer-guide.md and this sub-issue's
 // acceptance criterion "Compose configuration resolves without missing
 // references or conflicting host ports."
 //

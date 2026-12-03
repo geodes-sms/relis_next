@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { analyze } from "../../../tooling/tracking/model.mjs";
+import { analyze, report } from "../../../tooling/tracking/model.mjs";
 import { desiredStatus } from "../../../tooling/tracking/project.mjs";
 import { documentation, generatedMarker } from "../../../tooling/tracking/documentation.mjs";
 import { publishDocumentation, validateDocumentation } from "../../../tooling/tracking/publish-docs.mjs";
@@ -63,6 +63,23 @@ describe("documentation derived from the native tracking model", () => {
       documentation({ ...result([...issues].reverse(), "2026-12-03T12:29:00Z"), invalidReady: [2, 3] }, roles),
     );
     expect(documentation(result(), roles)["progress.md"]).not.toContain(now);
+  });
+  it("links progress to one global diagram while retaining diagrams in issue reports", () => {
+    const data = result([issue(1), issue(2, { parent: 1, blockers: [3] }), issue(3)]);
+    const files = documentation(data, roles);
+    expect(files["progress.md"]).toContain("[Global graph](dependencies.md)");
+    expect(files["progress.md"]).not.toContain("```mermaid");
+    expect(files["dependencies.md"]).toContain("```mermaid");
+    expect(files["dependencies.md"]).toContain("i3 -->|blocks| i1");
+    expect(files["dependencies.md"]).toContain('click i1 "https://github.com/example/relis/issues/1"');
+    const issueReport = report(data.analysis, { ...roles, projectUrl: data.projectUrl, planning: data });
+    expect(issueReport).toContain("```mermaid");
+    expect(issueReport).toContain("i3 -->|blocks| i1");
+    for (const content of [files["progress.md"], issueReport]) {
+      expect(content).toContain("| Baseline open leaf issues | 2 |");
+      expect(content).toContain("Open baseline leaves without a size: 1");
+      expect(content).toContain("These are candidates for human prioritization, not authorization");
+    }
   });
   it("orders equal-age review entries consistently across API response ordering", () => {
     const pulls = [21, 20].map((number) => ({

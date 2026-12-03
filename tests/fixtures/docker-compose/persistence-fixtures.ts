@@ -5,7 +5,7 @@
  * Everything here is harmless, non-sensitive, and invented for this
  * verification only: no credential, no personal record, no real review
  * data, and no business schema (both Prisma schemas still define zero
- * models — see docs/local-stack.md). The tables
+ * models — see docs/developer-guide.md). The tables
  * below are created directly with `psql` inside the disposable Compose
  * project's own PostgreSQL container and are destroyed with its volume;
  * they are deliberately NOT Prisma models and must never be mistaken for
