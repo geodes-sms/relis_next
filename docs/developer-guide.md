@@ -138,8 +138,11 @@ git config --local core.hooksPath .githooks
 ```
 
 The [guard](../.githooks/pre-push) rejects default-branch pushes and forbidden
-destination refs. Do not bypass it. Local hooks supplement server protection;
-`main` requires one approving review, including for administrators.
+destination refs. Do not bypass it. Local hooks supplement server protection.
+`main` requires one approving review; the project lead (`esyriani`) has an explicit
+manual override to review and merge personally. GitHub does not allow authors to
+approve their own PRs. This exception does not authorize an agent to approve,
+merge, enable auto-merge, or push directly to `main`.
 
 Use the [PR template](../.github/pull_request_template.md) for scope, acceptance
 evidence, actual checks, and relevant data/security impact. Keep the PR in draft
