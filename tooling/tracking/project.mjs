@@ -31,7 +31,7 @@ export const viewDefinitions = [
 ];
 
 /** Execute bounded mutation batches; never retry an unknown outcome. */
-export async function mutate(client, operations, { batchSize = 20 } = {}) {
+export async function mutate(client, operations, { batchSize = 5 } = {}) {
   if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 20)
     throw new Error("Mutation batch size must be between 1 and 20.");
   const results = [];

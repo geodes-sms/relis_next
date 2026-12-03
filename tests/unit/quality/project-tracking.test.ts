@@ -554,7 +554,7 @@ describe("safe Project synchronization", () => {
       input: { id: "issue" },
       result: "issue { id }",
     }));
-    await expect(mutate(client, operations)).rejects.toThrow("partial data");
+    await expect(mutate(client, operations, { batchSize: 20 })).rejects.toThrow("partial data");
     expect(client.graphql).toHaveBeenCalledTimes(1);
     expect(Object.keys(client.graphql.mock.calls[0]?.[1] as object)).toHaveLength(20);
   });
