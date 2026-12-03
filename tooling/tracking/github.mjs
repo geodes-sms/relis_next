@@ -107,7 +107,9 @@ export async function installationClient({ appId, privateKey, owner, repository,
     ...client,
     appSlug: text(metadata.slug, "App slug"),
     appOwner: metadata.owner?.login,
-    installationPermissions: matching[0].permissions ?? {},
+    installationUrl: matching[0].html_url,
+    requestedPermissions: metadata.permissions ?? {},
+    installationPermissions: result.permissions ?? matching[0].permissions ?? {},
     revoke: () => client.request("/installation/token", { method: "DELETE" }),
   };
 }

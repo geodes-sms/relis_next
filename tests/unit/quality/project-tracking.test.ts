@@ -238,9 +238,9 @@ describe("GitHub collection boundaries", () => {
     const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
     const fetcher = vi
       .fn()
-      .mockResolvedValueOnce(response([{ id: 42, account: { login: "example" } }]))
-      .mockResolvedValueOnce(response({ slug: "tracking" }))
-      .mockResolvedValueOnce(response({ token: "installation-token" }))
+      .mockResolvedValueOnce(response([{ id: 42, account: { login: "example" }, permissions: { issues: "read" } }]))
+      .mockResolvedValueOnce(response({ slug: "tracking", permissions: { issues: "write" } }))
+      .mockResolvedValueOnce(response({ token: "installation-token", permissions: { issues: "write" } }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     const client = await installationClient({
       appId: "123",
@@ -265,6 +265,7 @@ describe("GitHub collection boundaries", () => {
     expect(payload.exp - payload.iat).toBe(600);
     await client.revoke();
     expect(client.appSlug).toBe("tracking");
+    expect(client.installationPermissions).toEqual({ issues: "write" });
     expect(fetcher.mock.calls[2]?.[1]).toMatchObject({ body: JSON.stringify({ repositories: ["relis"] }) });
     expect(fetcher.mock.calls[3]?.[1]).toMatchObject({ method: "DELETE" });
   });

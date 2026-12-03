@@ -26,6 +26,8 @@ try {
       JSON.stringify({
         trackingApp: client.appSlug,
         owner: client.appOwner,
+        installation: client.installationUrl,
+        requestedPermissions: client.requestedPermissions,
         grantedPermissions: client.installationPermissions,
       }),
     );
