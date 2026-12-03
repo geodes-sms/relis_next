@@ -1,101 +1,72 @@
-# Deployment and release status
+# Deployment
 
-ReLiS Next is an early application baseline. The checked-in Compose stack and
-Dockerfiles run development servers. There is no production container packaging,
-TLS ingress configuration, release pipeline, or supported legacy-data cutover
-procedure yet. Do not use the local stack's example credentials for production.
+**Production release is not ready.** The checked-in Docker stack runs development
+servers, without production packaging, TLS ingress, or a supported legacy-data
+cutover. Do not use example credentials in production. This guide covers the
+existing native tooling; [issue #44](https://github.com/geodes-sms/relis_next/issues/44)
+tracks delivery requirements.
 
-This guide describes the runnable build/start tooling and its limits. A passing
-build or health response does not establish production readiness.
+## Build and start
 
-## Build and start commands
-
-Install the pnpm version from [package.json](../package.json), use a supported
-Node.js version (24 in CI), and install the locked dependencies with
-`pnpm install --frozen-lockfile`.
-
-Before building, set `NODE_ENV=production` in the build environment and supply the
-public API URL. A copied local `.env` example sets development mode; override it
-explicitly or use separate environment files for each mode. Then build:
+Follow [development setup](developer-guide.md#setup). Set `NODE_ENV=production`
+and provide the public API URL before building:
 
 ```sh
 pnpm build
 ```
 
-Configure `NODE_ENV=production` explicitly before starting API or worker builds
-directly. The web `build`/`start` wrapper defaults to production. Supply the
-public API URL during the web build; it is inlined into the browser bundle.
-See [configuration](configuration.md) for exact precedence and validation.
+[Configuration](configuration.md) defines environment precedence and public
+build-time values. Set production mode explicitly before starting API/worker
+builds directly; web build/start already defaults to production.
 
-| Component | Start command after building | Current behavior |
+| Component | Start command after building | Behavior |
 | --- | --- | --- |
-| API | `pnpm --filter @relis/api start` | HTTP listener with health/readiness endpoints |
+| API | `pnpm --filter @relis/api start` | HTTP listener |
 | Web | `pnpm --filter @relis/web start` | Next.js server |
-| Worker | `pnpm --filter @relis/worker start` | Logs startup and exits; no queue consumer |
+| Worker | `pnpm --filter @relis/worker start` | Logs startup and exits |
 
 ## Native deployment helper
 
-After configuring and building `@relis/config`, this command runs the native
-orchestrator:
+For the selected, configured environment:
 
 ```sh
 pnpm --filter @relis/config build
 node tooling/scripts/deploy.mjs
 ```
 
-The helper performs these steps in order:
-
-1. Resolve API, web, worker, and Control database environments independently;
-   validate modes/configuration and API/web port conflicts before any side effect.
-   Its default mode is production. It passes the exact validated environments
-   to subsequent commands.
-2. Apply the Control migration to the configured database.
-3. Build API, worker, and web; the web build receives its resolved public values.
-4. Run the current one-shot worker to completion.
-5. Start API and web as supervised child processes.
-
-Any failed prerequisite stops the sequence and propagates its nonzero exit.
-If a supervised service exits or fails to spawn, the helper terminates its owned
-siblings and their descendants before reporting failure. SIGINT/SIGTERM trigger
-cleanup. Cleanup targets owned process trees, with bounded escalation; it does
-not kill unrelated processes by name. The web wrapper also forwards shutdown
-to its Next.js child when invoked directly.
+The [helper](../tooling/scripts/deploy.mjs) validates each process environment and
+port conflicts before side effects. It then migrates Control, builds workspaces,
+runs the one-shot worker, and supervises API/web. Its default mode is production;
+it forwards the exact validated environments. A failed prerequisite stops the
+sequence with a nonzero exit. Service exit/spawn failure or SIGINT/SIGTERM stops
+owned process trees, with bounded escalation; unrelated processes are untouched.
+The direct web wrapper also forwards shutdown to its Next.js child.
 
 | Option | Effect |
 | --- | --- |
-| `--skip-migrate` | Skip Control migration and its database URL requirement |
-| `--skip-build` | Reuse existing compatible build outputs |
-| `--skip-worker` | Skip the one-shot worker step |
+| `--skip-migrate` | Skip Control migration and its URL requirement |
+| `--skip-build` | Reuse compatible build outputs |
+| `--skip-worker` | Skip the one-shot worker |
 
-These are individual controls, not a production installation recipe. The helper
-does not publish images, provision projects, probe dependency readiness, perform
-rolling releases, or offer zero-downtime deployment. Its automated fixtures test
-validation, ordering, and process lifecycle; they do not prove an actual production
-deployment. See [the implementation](../tooling/scripts/deploy.mjs).
+The helper does not provision projects, publish images, probe dependency readiness,
+or perform rolling releases. Fixture tests prove validation, ordering, and lifecycle,
+not a production installation. Worker exit is expected today; healthy mail/storage
+infrastructure alone does not establish application integration.
 
 ## Database changes and recovery
 
-The helper migrates only the Control database; it does not fan out over Project
-databases. Read [database operations](database.md) before applying a migration.
-Schema application is separate from converting existing PHP ReLiS data.
+The helper migrates Control only. Apply Project migrations explicitly per selected
+database using [database operations](database.md#apply-schema-migrations).
+Schema upgrades are distinct from legacy conversion, tracked in
+[issue #312](https://github.com/geodes-sms/relis_next/issues/312).
 
-Applied migration files are immutable. Review new SQL and its compatibility before
-release. A destructive change needs an explicitly approved backup/recovery plan
-and restore rehearsal for the selected environment. There is no generic automatic
-rollback command: application rollback may be incompatible with an applied schema.
-No backup, restore, production migration, or data deletion is performed by following
-the documentation checks.
+Before a destructive change, approve an environment-specific backup/recovery plan
+and rehearse restoration. Review SQL and application/schema compatibility. There
+is no generic automatic rollback: reverting application code may be incompatible
+with an applied schema. Do not reset retained data during recovery.
 
-## Remaining release work
-
-Production delivery still needs reviewed packaging, secret management and TLS,
-operational dependency monitoring, tested backup/restore and schema compatibility,
-and an approved data migration/cutover process. Authentication, review workflows,
-project provisioning, queue consumption, mail, and storage integrations also remain
-incomplete. Track selected work in the
-[backlog](https://github.com/geodes-sms/relis_next/issues).
-
-[CI](../.github/workflows/quality.yml) checks documentation, code, schemas, builds,
-coverage, migrations, and browser behavior. It does not deploy. See
-[testing](testing.md) for what those checks prove and
-[troubleshooting](troubleshooting.md) for diagnostics.
+[Quality CI](../.github/workflows/quality.yml) does not deploy or establish release
+acceptance. It checks code/build/test evidence; see [testing](testing.md).
+For startup/configuration failures, use the diagnostics beside
+[configuration](configuration.md#diagnostics) and
+[local development](developer-guide.md#startup-failures).

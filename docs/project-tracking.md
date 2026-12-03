@@ -1,99 +1,99 @@
-# Project management and delivery tracking
+# Project tracking
 
-Start with the automatically maintained [delivery overview](https://github.com/geodes-sms/relis_next/blob/generated-docs/README.md).
+Start with the [delivery overview](https://github.com/geodes-sms/relis_next/blob/generated-docs/README.md).
 
-| View | Use |
+| View | Purpose |
 | --- | --- |
-| [Current progress](https://github.com/geodes-sms/relis_next/blob/generated-docs/progress.md) | Release scope, completed/open leaf work, blockers, eligible candidates and review queue |
-| [Global dependency graph](https://github.com/geodes-sms/relis_next/blob/generated-docs/dependencies.md) | Clickable issue nodes and prerequisites across features |
-| [Feature graph index](https://github.com/geodes-sms/relis_next/blob/generated-docs/features/index.md) | Navigate focused parent/child dependency diagrams |
-| [Public Project](https://github.com/orgs/geodes-sms/projects/7) | Roadmap, current work, review queue, dependencies and release readiness |
-| [V1 Migration milestone](https://github.com/geodes-sms/relis_next/milestone/1) | Explicit release baseline |
+| [Progress](https://github.com/geodes-sms/relis_next/blob/generated-docs/progress.md) | Baseline, completion, blockers, candidates, and review queue |
+| [Global graph](https://github.com/geodes-sms/relis_next/blob/generated-docs/dependencies.md) | Clickable feature dependencies |
+| [Feature index](https://github.com/geodes-sms/relis_next/blob/generated-docs/features/index.md) | Focused parent/child diagrams |
+| [Public Project](https://github.com/orgs/geodes-sms/projects/7) | Planning and review views |
+| [V1 milestone](https://github.com/geodes-sms/relis_next/milestone/1) | Explicit release baseline |
 
-GitHub issues supply the requirements, native relationships, titles, statuses and
-milestone membership. These pages use the same tracking model as the Project and
-the supplementary [issue dashboard](https://github.com/geodes-sms/relis_next/issues/341)
-and parent-issue graph comments. The generated pages introduce no dependency register.
+GitHub issues own requirements, relationships, titles, states, and milestone
+membership. Solid graph edges block; dotted edges contain children. Colors mark
+open, blocked, completed, and retired issues. Ordered execution and inherited
+gates affect eligibility; eligibility does not authorize human Ready selection.
+New issues appear without automatically entering V1. Parent and leaf counts,
+completion and retirement remain distinct. The [issue dashboard](https://github.com/geodes-sms/relis_next/issues/341)
+and parent comments are supplementary. Team policy is in the canonical
+[planning guide](https://github.com/geodes-sms/relis_migration/blob/main/context/project-tracking.md).
 
-## Reading the graphs and progress
+## Synchronization
 
-Click an issue node to open its source. Solid arrows show native blocking
-relationships. Dotted arrows show containment on feature pages. Colors distinguish
-open, blocked, completed and retired issues. Ancestor prerequisites and explicit
-child execution order remain readiness gates; ordering is not presented as an
-invented native blocking edge.
+The [workflow](../.github/workflows/project-tracking.yml) reconciles on supported
+issue events, PR events through a permission-free
+[relay](../.github/workflows/project-tracking-events.yml), and every 30 minutes
+at UTC minutes 17/47. Periodic runs recover native blocking/sub-issue changes
+without direct Actions triggers. Schedules can be delayed.
 
-New issues appear automatically in the Project and appropriate graphs. Assign an
-issue to V1 Migration explicitly to include it in the release baseline. Closing
-as completed and closing as not planned have different meanings. Parent and PR
-counts are separate from leaf delivery counts; issue closure alone does not prove
-independent acceptance. Eligibility identifies candidates for human selection,
-ownership and Ready authorization.
+For an immediate refresh, open [Actions](https://github.com/geodes-sms/relis_next/actions/workflows/project-tracking.yml),
+choose **Run workflow → main**, and leave **bootstrap** unchecked. Event/scheduled
+runs use default-branch code; manual runs use the selected maintainer revision.
+The PR relay has no checkout/secrets; reconciliation ignores its artifacts.
 
-## Synchronization and freshness
+Unchanged meaningful content creates no commit; review ages can change daily.
+Check successful workflow runs for freshness, rather than generated-page availability:
+a failure preserves the last valid publication. Branch history records changes;
+weekly issue comments preserve historical snapshots.
 
-The [tracking workflow](../.github/workflows/project-tracking.yml) reconciles on
-supported issue events and relevant PR events. A permission-free
-[PR-event relay](../.github/workflows/project-tracking-events.yml) performs no
-checkout or secret access; its completion wakes the trusted default-branch
-workflow through `workflow_run`. GitHub blocks `pull_request_target` by default
-on public repositories, so the relay uses the supported `pull_request` event.
-Reconciliation also runs every 30 minutes at
-17 and 47 minutes past each UTC hour. GitHub may queue or delay scheduled runs.
-Native blocking and sub-issue changes have webhook events but no direct Actions
-trigger in the current [supported event list](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
-Periodic reconciliation rereads all native relationships, recovering changes that
-did not produce a supported workflow event.
+## App administration
 
-For an immediate refresh, open [Actions → Project tracking](https://github.com/geodes-sms/relis_next/actions/workflows/project-tracking.yml),
-select **Run workflow**, choose **main**, and leave **bootstrap** unchecked.
-Manual dispatch executes the selected revision so maintainers can validate a
-reviewed feature branch before merging. Issue/PR/scheduled runs use default-branch
-code, and never check out a contributor's PR code while holding the App key.
-Reconciliation ignores artifacts and source revisions from the PR relay; its
-publisher consumes only its own verified reconciliation artifact.
+Use the private, organization-owned tracking App installed only on this repository.
+Set its homepage to `https://github.com/geodes-sms/relis_next`; disable webhooks and
+optional OAuth/user authorization. Required grants are:
 
-Generated pages omit generation timestamps. Unchanged meaningful content creates
-no commit. Review ages can change with elapsed days. Consult successful workflow
-runs for the last reconciliation time and the [generated branch history](https://github.com/geodes-sms/relis_next/commits/generated-docs/)
-for content changes. A failure preserves the last valid pages; their continued
-availability does not mean the latest reconciliation succeeded. Weekly issue
-snapshots remain historical.
+| Permission | Access |
+| --- | --- |
+| Organization Projects | Read/write |
+| Repository Issues | Read/write |
+| Repository Pull requests | Read |
+| Repository Metadata | Read |
+
+In repository Actions settings, maintain:
+
+| Setting | Type | Value |
+| --- | --- | --- |
+| `RELIS_TRACKING_APP_ID` | Variable | App ID |
+| `RELIS_TRACKING_APP_PRIVATE_KEY` | Secret | Generated PEM key; rotate by replacing the secret |
+| `RELIS_TRACKING_LEAD` | Variable | Lead username |
+| `RELIS_TRACKING_REVIEWERS` | Variable | Current comma-separated reviewer usernames |
+
+Never paste keys/tokens into chat, logs, or issues. Permission changes require
+approval on the installed App, not just registration changes. Tokens are
+short-lived, repository-scoped, revoked on exit, and checked for actual grants.
+The App needs no Contents/Checks/Actions permissions. Set the Project
+[visibility](https://github.com/orgs/geodes-sms/projects/7/settings) to Public;
+publication verifies public visibility and actual view membership. Optional
+linking from the repository Projects tab is a one-time maintainer action.
+
+From the application root, `node tooling/tracking/run.mjs` uses `GITHUB_TOKEN`
+for read-only GitHub access and writes local snapshots/Markdown/Mermaid under
+ignored `artifacts/project-tracking/`. `--publish` uses App credentials to update
+tracking. Initial setup adds `--bootstrap`; retries use the saved baseline manifest,
+never newly discovered scope. Routine runs require that baseline to exist.
 
 ## Publication and recovery
 
-The `generated-docs` branch contains only generated Markdown and an ownership
-manifest. Main holds this maintained entry point, implementation and operational
-guidance. Do not edit generated files; change source issues or the renderer.
+A separate job publishes the verified reconciliation artifact using built-in
+`GITHUB_TOKEN` Contents write, without extending App permissions. It owns only
+`generated-docs`, not `main`; never grant a default-branch bypass. The reserved
+branch contains generated Markdown and an ownership manifest, with one global
+graph page linked from the progress report. Do not edit its files manually.
 
-The reconciliation job uses the existing organization App for Project and issue
-updates. A separate job receives only the built-in `GITHUB_TOKEN` with
-`contents: write` to publish documentation. It uses the exact source revision and
-artifact produced by the successful reconciliation job. The App needs no new
-permissions. No workflow private key or token is written into generated output.
+The publisher validates ownership and the whole bundle, then updates atomically
+without force. Workflow concurrency serializes runs; a conflicting external ref
+update fails rather than overwriting history. Built-in-token commits do not
+trigger ordinary workflows; Quality excludes this generated branch.
 
-Publication validates the entire bundle and existing branch ownership before
-writing. It replaces the managed tree atomically without force updates; stale
-feature pages disappear together with the updated index. Workflow concurrency
-serializes reconciliation and publication. A concurrent external branch update
-fails the non-forced ref update instead of overwriting history. Unmanaged or
-modified files fail validation and require maintainer investigation.
+| Failure | Action |
+| --- | --- |
+| Missing permissions | Approve the installation update and check actual grants. |
+| Partial API read, cycles, or inconsistent views | Correct source relationships/configuration; inspect missing items in logs. Human planning fields are preserved. |
+| Unmanaged/modified generated files | Investigate ownership/content before rerunning; do not force-push or delete the last valid publication. |
 
-`GITHUB_TOKEN` commits do not trigger ordinary workflows. Quality CI also excludes
-the documentation-only branch; source changes still require the full quality gate
-on a feature branch and PR. Never grant this publisher a default-branch bypass.
-Keep any future ruleset compatible with this reserved branch, without weakening
-main's PR requirements.
-
-If a run fails, inspect its log and correct the reported source, permission or
-ownership problem. Rerun the workflow; do not force-push or delete the last valid
-publication. Each successful reconciliation uploads a 30-day `project-tracking-N`
-artifact, where N is its attempt number, containing generated Markdown, a
-publication bundle, source snapshot and raw `dependencies.mmd`.
-
+Successful reconciliation keeps a 30-day `project-tracking-N` artifact (N is the
+attempt), including the source snapshot, publication bundle, and raw Mermaid.
 Implementation: [model](../tooling/tracking/model.mjs),
-[documentation renderer](../tooling/tracking/documentation.mjs),
+[renderer](../tooling/tracking/documentation.mjs),
 [publisher](../tooling/tracking/publish-docs.mjs).
-App administration and command details are in the [developer guide](developer-guide.md#repository-tracking-automation).
-Team policy, decisions and planning instructions remain exclusively in the
-[canonical migration context](https://github.com/geodes-sms/relis_migration/blob/main/context/project-tracking.md).

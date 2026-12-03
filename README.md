@@ -1,22 +1,18 @@
 # ReLiS Next
 
-ReLiS Next modernizes ReLiS for systematic literature reviews with Next.js, React,
-Hono, TypeScript, PostgreSQL, and Prisma in a pnpm workspace.
+ReLiS Next modernizes ReLiS for systematic literature reviews with Next.js,
+React, Hono, TypeScript, PostgreSQL, and Prisma in a pnpm workspace.
 
-**Current status:** the application provides an API connectivity page, English
-product text, light/dark themes (light by default), typed configuration, and the
-Control database baseline. Authentication and systematic review workflows are
-still being migrated. The local Docker stack runs development servers; production
-release packaging and existing-data cutover are not ready.
-
-Delivery progress: [project tracking guide](docs/project-tracking.md),
-[live progress](https://github.com/geodes-sms/relis_next/blob/generated-docs/progress.md),
-and [dependency graphs](https://github.com/geodes-sms/relis_next/blob/generated-docs/dependencies.md).
+**Current status:** API connectivity, English product text, light/dark themes
+(light by default), typed configuration, and the Control database baseline are
+implemented. Authentication, review workflows, Project persistence, and application
+queue/mail/storage integrations remain under development. The Docker stack runs
+development servers; production packaging and legacy-data cutover are not ready.
 
 ## Quick start
 
-Use Node.js 24, the pnpm version in [package.json](package.json), and Docker with
-Compose v2. From this repository:
+Use Node.js 24, the pnpm version declared in [package.json](package.json), and
+Docker with Compose v2. From the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -28,39 +24,40 @@ Copy [.env.example](.env.example) to `.env`, then run:
 docker compose up --build -d
 ```
 
-Wait for healthy services and successful migration containers, then open
-[ReLiS Next](http://localhost:8080). See [getting started](docs/getting-started.md)
-for prerequisites, native development, and safe shutdown.
+Wait for healthy services and both migration containers to exit with code 0.
+Open [ReLiS Next](http://localhost:8080). See the
+[developer guide](docs/developer-guide.md#local-development) for native development,
+ports, inspection, and shutdown.
 
 ## Documentation
 
-| Audience | Guides |
+| Guide | Responsibility |
 | --- | --- |
-| Users | [Getting started](docs/getting-started.md) · [First-run tutorial](docs/tutorial.md) · [User guide](docs/user-guide.md) |
-| Developers | [Developer guide](docs/developer-guide.md) · [Architecture](docs/architecture.md) · [Database](docs/database.md) · [Testing and coverage](docs/testing.md) |
-| Operators | [Configuration](docs/configuration.md) · [Local development stack](docs/local-stack.md) · [Deployment and release status](docs/deployment.md) |
-| Everyone | [Troubleshooting](docs/troubleshooting.md) |
-| Project team | [Project tracking, progress and dependency graphs](docs/project-tracking.md) |
+| [User guide](docs/user-guide.md) | Available controls and a first-use walkthrough |
+| [Developer guide](docs/developer-guide.md) | Setup, local services, commands, and contributions |
+| [Architecture](docs/architecture.md) | Implemented runtime and data boundaries |
+| [Configuration](docs/configuration.md) | Variables, environment precedence, and diagnostics |
+| [Database](docs/database.md) | Persistence contracts and schema operations |
+| [Testing](docs/testing.md) | Test authoring, isolation, required lanes, and coverage |
+| [Deployment](docs/deployment.md) | Build/start tooling, recovery, and release limitations |
+| [Project tracking](docs/project-tracking.md) | Progress, dependency graphs, and tracking administration |
 
-The guides describe implemented behavior and its limits. Migration instructions,
-agent guidance, target specifications, decisions, audits, and session records live
-exclusively in [relis_migration](https://github.com/geodes-sms/relis_migration).
-They are not copied into this application. This repository contains the application,
-its operational/developer documentation, tests, and build/release tooling.
+For agent work, start with the canonical
+[agent instructions](https://github.com/geodes-sms/relis_migration/blob/main/AGENTS.md).
+Migration requirements, decisions, policies, and session records belong in
+`relis_migration`; application guides describe current commands and contracts.
 
-## Development and verification
+## Verification
 
 ```sh
-pnpm dev
 pnpm verify:static
 pnpm verify
 ```
 
-The full gate needs Docker and Playwright Chromium. Coverage must reach at least
-90% independently for statements, branches, functions, and lines across runtime
-TypeScript/JavaScript, including unimported source. See [testing](docs/testing.md)
-for scope and report limitations. Work is delivered through feature branches and
-pull requests; see [contributing](docs/developer-guide.md#branches-and-pull-requests).
+The full gate needs Docker and Playwright Chromium. See
+[testing](docs/testing.md#coverage) for the four independent 90% coverage floors
+and evidence limits. Deliver changes through feature branches and reviewed PRs;
+see [contributing](docs/developer-guide.md#branches-and-pull-requests).
 
 [Feature backlog](https://github.com/geodes-sms/relis_next/issues) ·
 [Legacy ReLiS](https://github.com/geodes-sms/relis)

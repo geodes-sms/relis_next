@@ -1,33 +1,29 @@
 # Configuration
 
-The API, web wrapper, worker, and migration command use the typed validators in
-[`@relis/config`](../packages/config/src/index.ts). Startup validation happens
-before listeners or migration side effects. Copy [.env.example](../.env.example)
-to `.env` for local use. The examples contain development placeholders.
+[`@relis/config`](../packages/config/src/index.ts) validates each process before
+startup side effects. Copy [.env.example](../.env.example) for local development;
+keep actual environment files untracked.
 
 ## Application variables
 
 | Variable | Used by | Default / requirement |
 | --- | --- | --- |
-| `NODE_ENV` | API, web, worker, deployment helper | `development`, `test`, or `production`. See mode selection below. |
+| `NODE_ENV` | API, web, worker, deployment helper | `development`, `test`, or `production`; mode selection below |
 | `API_PORT` | API | `3001`; integer 1–65535 |
-| `API_HOST` | API | `0.0.0.0`; bare hostname or valid IP, without scheme, path, credentials, or port |
-| `API_CORS_ORIGIN` | API | `http://localhost:3000`; one explicit HTTP(S) origin, without path, query, credentials, or wildcard |
-| `WEB_PORT` | Web runtime | `3000`; integer 1–65535, distinct from the API port when both run together |
-| `NEXT_PUBLIC_API_URL` | Web browser bundle | `http://localhost:3001`; HTTP(S) URL without embedded credentials |
-| `CONTROL_DATABASE_URL` | Control migration; deployment helper unless migration skipped | Required PostgreSQL URL when that step runs; secret |
+| `API_HOST` | API | `0.0.0.0`; bare hostname/IP without scheme, path, credentials, or port |
+| `API_CORS_ORIGIN` | API | `http://localhost:3000`; one HTTP(S) origin without path, query, credentials, or wildcard |
+| `WEB_PORT` | Web runtime | `3000`; integer 1–65535, distinct from API when run together |
+| `NEXT_PUBLIC_API_URL` | Web browser bundle | `http://localhost:3001`; HTTP(S) URL without credentials |
+| `CONTROL_DATABASE_URL` | Control migration; deployment helper unless migration skipped | Required PostgreSQL URL for that step; secret |
 | `PROJECT_DATABASE_URL` | Direct Project migration | Required PostgreSQL URL for that target; secret |
 
-A default applies when an optional variable is absent. A supplied empty or invalid
-value is rejected. Never put secrets in `NEXT_PUBLIC_*` variables: those values
-are sent to the browser. Neither the API nor worker currently connects to a
-database, job queue, mail service, or object store. Infrastructure variables are
-not evidence of an application integration.
+Defaults apply to absent optional values. Supplied empty/invalid values fail
+validation. `NEXT_PUBLIC_*` values are public; never put secrets in them.
 
 ## Environment files and precedence
 
-Each process searches its package directory and the workspace root (the directory
-containing `pnpm-workspace.yaml`). Highest precedence wins:
+Each process resolves its package directory and the workspace root independently.
+Highest precedence wins:
 
 1. Existing OS/shell variables.
 2. Package `.env.<mode>.local`.
@@ -39,34 +35,42 @@ containing `pnpm-workspace.yaml`). Highest precedence wins:
 8. Package `.env`.
 9. Root `.env`.
 
-Generic `.env.local` files are skipped in test mode; `.env.test.local` files are
-still loaded. Package-specific files win within a tier. Each application's
-environment is resolved independently; one application's overrides do not leak
-into another. Variable expansion follows this precedence, supports escaped
-literals, and rejects cycles. Unresolved references expand to empty strings,
-which required/nonempty fields reject.
+Generic `.env.local` is skipped in tests; `.env.test.local` is loaded.
+Expansion follows precedence, supports escaped literals, and rejects cycles.
+Unresolved references become empty strings and fail nonempty/required fields.
 
-When `NODE_ENV` is absent, native API and worker entry points default to
-`development`. The web wrapper defaults to `development` for `dev` and
-`production` for `build`/`start`; the deployment helper defaults to `production`.
-Set `NODE_ENV=production` explicitly when starting API/worker builds directly.
-A valid explicit mode overrides command defaults. The web wrapper rejects an
-empty/invalid mode and a file-provided mode that conflicts with the mode used to
-select environment files, before spawning Next.js.
+Absent `NODE_ENV`, API/worker default to development, web `dev` to development,
+web `build`/`start` and the deployment helper to production. Explicit valid modes
+win. Set `NODE_ENV=production` when starting API/worker builds directly. The web
+wrapper rejects empty/invalid modes and file-provided modes conflicting with the
+mode used to select environment files.
 
 ## Build-time and runtime values
 
-Next.js inlines `NEXT_PUBLIC_API_URL` into the production browser bundle during
-the web build. Changing it at runtime does not update an existing bundle; rebuild
-the web application. API host/port/CORS and the web listening port are runtime
-settings. Web builds do not need a listening port; `dev` and `start` do.
+Next.js inlines `NEXT_PUBLIC_API_URL` at build time; changing it requires rebuilding
+web. API host/port/CORS and web listening port are runtime settings. Web builds do
+not require a listening port; `dev` and `start` do. Keep the browser URL, public
+proxy route, and API CORS origin consistent.
 
-Keep the browser URL, public proxy route, and API CORS origin consistent. A URL
-reachable inside Docker is not necessarily reachable by the user's browser.
-For Compose, the web service sets its own literal public URL through nginx; see
-[local stack configuration](local-stack.md#ports-and-configuration).
+## Compose settings
 
-## Check configuration without starting services
+| Variable | Development default |
+| --- | --- |
+| `COMPOSE_PROJECT_NAME` | `relis` |
+| `NGINX_HTTP_PORT` | `8080` |
+| `MAILHOG_UI_PORT` | `8025` |
+| `SEAWEEDFS_S3_PORT` | `8333` |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` | `relis` / `changeme` |
+| `POSTGRES_DB` / `PROJECT_TEST_DB_NAME` | `relis_control` / `relis_project_example` |
+
+Published ports must be free positive ports. Compose sets the browser API URL to
+`http://localhost:<NGINX_HTTP_PORT>/api` and CORS to that public localhost origin,
+independently of native `NEXT_PUBLIC_API_URL`. Migration services build URLs from
+`POSTGRES_*` and internal host `postgres`; native localhost database URLs do not
+reach Compose's unpublished PostgreSQL port. See
+[local development](developer-guide.md#local-development) for service access.
+
+## Diagnostics
 
 ```sh
 pnpm --filter @relis/config build
@@ -78,23 +82,23 @@ node packages/config/dist/cli.js check database --target project
 node packages/config/dist/cli.js check-ports
 ```
 
-The database checks need their respective URL. The generic `check database`
-command instead reads `DATABASE_URL`; normal migration commands use the explicit
-Control/Project variables. Checks validate configuration, not remote availability.
-`pnpm dev` checks API/web port conflicts before starting applications.
+Database checks need their target URL. Generic `check database` instead reads
+`DATABASE_URL`; migration commands use explicit Control/Project URLs. Diagnostics
+show stable codes and safe variable names, never supplied values. They validate
+configuration, not remote availability. Do not print resolved environments.
 
-Validation diagnostics identify stable codes, categories, and safe variable names
-without printing supplied values or connection strings. Do not print resolved
-environments when investigating failures.
+| Symptom | Recovery |
+| --- | --- |
+| Browser fails while API health works | Check build-time `NEXT_PUBLIC_API_URL` and the exact browser origin against `API_CORS_ORIGIN`; rebuild web after public URL changes. |
+| Configuration fails before startup | Check the named variable, precedence, and empty values using the process-specific CLI. |
+| API/web ports conflict | Choose distinct `API_PORT`/`WEB_PORT`; `pnpm dev` checks this before startup. |
+| Web build rejects environment mode | Override a development `.env` with shell `NODE_ENV=production`, or separate mode-specific files. |
 
 ## Health endpoints
 
 | Endpoint | Meaning |
 | --- | --- |
-| API `GET /health` | Liveness; returns `status`, `message`, and `service` |
+| API `GET /health` | Liveness: `status`, `message`, and `service` |
 | API `GET /ready` | Validated network/CORS configuration; no database, queue, storage, or mail probe |
-| Proxy `GET /api/health` and `/api/ready` | The same API endpoints through nginx |
-| Proxy `GET /nginx-health` | nginx liveness only, independent of upstream health |
-
-Read [database operations](database.md), [deployment](deployment.md), and
-[troubleshooting](troubleshooting.md) for the commands that use these settings.
+| Proxy `/api/health`, `/api/ready` | API endpoints through nginx |
+| Proxy `/nginx-health` | nginx liveness independent of upstream health |

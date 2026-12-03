@@ -186,11 +186,18 @@ export function graph(analysis, parent = null) {
 
 /**
  * @param {ReturnType<typeof analyze>} analysis
- * @param {{projectUrl?:string|null,lead?:string,reviewers?:string[],includeTimestamp?:boolean,planning?:{unsized:number,unprioritized:number,invalidReady:number[]}|null}} options
+ * @param {{projectUrl?:string|null,lead?:string,reviewers?:string[],includeTimestamp?:boolean,includeGraph?:boolean,planning?:{unsized:number,unprioritized:number,invalidReady:number[]}|null}} options
  */
 export function report(
   analysis,
-  { projectUrl = null, lead = "Not configured", reviewers = [], includeTimestamp = true, planning = null } = {},
+  {
+    projectUrl = null,
+    lead = "Not configured",
+    reviewers = [],
+    includeTimestamp = true,
+    includeGraph = true,
+    planning = null,
+  } = {},
 ) {
   const { totals } = analysis;
   const bullet = (row) => `- [#${row.number}](${row.url}) ${label(row.title)}`;
@@ -221,11 +228,15 @@ export function report(
       .slice(0, 12)
       .map((pull) => `- [#${pull.number}](${pull.url}): ${pull.ageDays} days (${pull.ageBasis}).`),
     ...(analysis.queue.length ? [] : ["No open non-draft PRs."]),
-    "### Dependency overview",
-    "Solid arrows are native blockers, aggregated to parents. Dotted arrows in feature graphs indicate containment. Colors distinguish open, blocked, completed, and retired work. Ordered child execution is a readiness gate; it is not invented as a native blocking edge.",
-    "```mermaid",
-    graph(analysis),
-    "```",
+    ...(includeGraph
+      ? [
+          "### Dependency overview",
+          "Solid arrows are native blockers, aggregated to parents. Dotted arrows in feature graphs indicate containment. Colors distinguish open, blocked, completed, and retired work. Ordered child execution is a readiness gate; it is not invented as a native blocking edge.",
+          "```mermaid",
+          graph(analysis),
+          "```",
+        ]
+      : []),
     "Required release evidence includes behavioral parity (#339), data reconciliation/rehearsal (#312), delivery/recovery (#44), and maintained documentation (#319). Production activation remains a separate decision.",
     ...(planning
       ? [

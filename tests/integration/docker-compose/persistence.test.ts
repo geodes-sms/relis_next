@@ -44,8 +44,8 @@ import {
 
 // Real disposable-persistence, reset, and recreation check for the local
 // Compose stack's two named volumes (see
-// docs/local-stack.md "Persistence, lifecycle, and
-// reset"). Proves, against actual running containers and the actual
+// docs/developer-guide.md "Persistence and shutdown"). Proves, against actual
+// running containers and the actual
 // Docker daemon — never mocks, never a name-prefix guess:
 //
 //   1. The REAL named volumes Compose creates, and their ownership
@@ -402,7 +402,7 @@ describe.runIf(dockerAvailable)("disposable local persistence, scoped reset, and
   it("provisions distinct Control and project-test databases at the connection targets Compose configures", async () => {
     // The documented connection targets, read from the RESOLVED
     // configuration of the two migration services — the same contract
-    // docs/local-stack.md states. Only
+    // docs/developer-guide.md states. Only
     // host/port/database are available here; credentials are discarded
     // by resolveComposePersistence and never asserted on.
     const controlTarget = resolved.databaseTargets["migrate-control"]?.CONTROL_DATABASE_URL;
