@@ -1,5 +1,5 @@
 import { mkdir, writeFile, appendFile } from "node:fs/promises";
-import { collect, githubClient, installationClient } from "./github.mjs";
+import { collect, githubClient, installationClient, validatePermissions } from "./github.mjs";
 import { analyze, graph, report } from "./model.mjs";
 import { baseline, configureProject, syncItems, publish, verifyProject } from "./project.mjs";
 
@@ -18,6 +18,7 @@ try {
         appId: process.env.RELIS_TRACKING_APP_ID,
         privateKey: process.env.RELIS_TRACKING_APP_PRIVATE_KEY,
         owner: repository.split("/")[0],
+        repository: repository.split("/")[1],
       })
     : githubClient(process.env.GITHUB_TOKEN);
   if (flags.has("--publish")) {
@@ -28,17 +29,7 @@ try {
         grantedPermissions: client.installationPermissions,
       }),
     );
-    const required = { organization_projects: "write", issues: "write", pull_requests: "read" };
-    const missing = Object.entries(required)
-      .filter(
-        ([name, access]) =>
-          client.installationPermissions[name] !== "write" && client.installationPermissions[name] !== access,
-      )
-      .map(([name, access]) => `${name}=${access}`);
-    if (missing.length)
-      throw new Error(
-        `Tracking App installation lacks required permissions: ${missing.join(", ")}. Save the App permissions and approve the installation's pending permission update.`,
-      );
+    validatePermissions(client.installationPermissions);
   }
   const snapshot = await collect(client, repository);
   // Validate the entire source graph before any Project/issue mutations.

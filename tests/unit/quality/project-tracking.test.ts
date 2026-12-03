@@ -2,7 +2,7 @@ import { generateKeyPairSync, verify } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { analyze, graph, report } from "../../../tooling/tracking/model.mjs";
 import type { TrackedPull } from "../../../tooling/tracking/model.mjs";
-import { collect, githubClient, installationClient } from "../../../tooling/tracking/github.mjs";
+import { collect, githubClient, installationClient, validatePermissions } from "../../../tooling/tracking/github.mjs";
 import {
   baseline,
   configureProject,
@@ -168,6 +168,20 @@ const native = (number: number, overrides = {}) => ({
 const response = (data: object, status = 200) => new Response(JSON.stringify(data), { status });
 
 describe("GitHub collection boundaries", () => {
+  it("rejects insufficient installed permissions before writes and accepts read/write grants correctly", () => {
+    expect(() => validatePermissions({ organization_projects: "write", issues: "read" })).toThrow(
+      "issues=write, pull_requests=read",
+    );
+    expect(() => validatePermissions({ issues: "write", pull_requests: "read" })).toThrow(
+      "organization_projects=write",
+    );
+    expect(() =>
+      validatePermissions({ organization_projects: "write", issues: "write", pull_requests: "read" }),
+    ).not.toThrow();
+    expect(() =>
+      validatePermissions({ organization_projects: "write", issues: "write", pull_requests: "write" }),
+    ).not.toThrow();
+  });
   it("collects every issue page and keeps PRs in a separate collection", async () => {
     const graphql = vi
       .fn()
@@ -232,6 +246,7 @@ describe("GitHub collection boundaries", () => {
       appId: "123",
       privateKey: pem,
       owner: "example",
+      repository: "relis",
       fetcher,
       now: Date.parse(now),
     });
@@ -250,12 +265,13 @@ describe("GitHub collection boundaries", () => {
     expect(payload.exp - payload.iat).toBe(600);
     await client.revoke();
     expect(client.appSlug).toBe("tracking");
+    expect(fetcher.mock.calls[2]?.[1]).toMatchObject({ body: JSON.stringify({ repositories: ["relis"] }) });
     expect(fetcher.mock.calls[3]?.[1]).toMatchObject({ method: "DELETE" });
   });
   it("rejects invalid keys", async () => {
-    await expect(installationClient({ appId: "123", privateKey: "invalid", owner: "example" })).rejects.toThrow(
-      "Invalid tracking App private key",
-    );
+    await expect(
+      installationClient({ appId: "123", privateKey: "invalid", owner: "example", repository: "relis" }),
+    ).rejects.toThrow("Invalid tracking App private key");
   });
   it.each([
     { installations: [] },
@@ -273,6 +289,7 @@ describe("GitHub collection boundaries", () => {
         appId: "123",
         privateKey: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
         owner: "example",
+        repository: "relis",
         fetcher,
       }),
     ).rejects.toThrow("one installation");

@@ -62,9 +62,21 @@ export function githubClient(token, { fetcher = fetch } = {}) {
   return { request, graphql, pages };
 }
 
-export async function installationClient({ appId, privateKey, owner, fetcher = fetch, now = Date.now() }) {
-  if (!/^\d+$/.test(String(appId)) || !privateKey || !/^[a-z\d-]+$/i.test(owner))
-    throw new Error("Configure the tracking App ID, private key, and organization.");
+/** @param {Record<string,string>} permissions */
+export function validatePermissions(permissions) {
+  const required = { organization_projects: "write", issues: "write", pull_requests: "read" };
+  const missing = Object.entries(required)
+    .filter(([name, access]) => permissions[name] !== "write" && permissions[name] !== access)
+    .map(([name, access]) => `${name}=${access}`);
+  if (missing.length)
+    throw new Error(
+      `Tracking App installation lacks required permissions: ${missing.join(", ")}. Save the App permissions and approve the installation's pending permission update.`,
+    );
+}
+
+export async function installationClient({ appId, privateKey, owner, repository, fetcher = fetch, now = Date.now() }) {
+  if (!/^\d+$/.test(String(appId)) || !privateKey || !/^[a-z\d-]+$/i.test(owner) || !/^[a-z\d_.-]+$/i.test(repository))
+    throw new Error("Configure the tracking App ID, private key, organization and repository.");
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const payload = `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
     iat: Math.floor(now / 1000) - 60,
@@ -85,7 +97,11 @@ export async function installationClient({ appId, privateKey, owner, fetcher = f
   if (matching.length !== 1)
     throw new Error("The tracking App must have one installation in the configured organization.");
   const metadata = await app.request("/app");
-  const result = await app.request(`/app/installations/${matching[0].id}/access_tokens`, { method: "POST", body: {} });
+  // Scope the token to this repository even if installation selection expands.
+  const result = await app.request(`/app/installations/${matching[0].id}/access_tokens`, {
+    method: "POST",
+    body: { repositories: [repository] },
+  });
   const client = githubClient(text(result.token, "installation token"), { fetcher });
   return {
     ...client,
