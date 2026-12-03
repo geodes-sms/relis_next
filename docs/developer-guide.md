@@ -127,6 +127,12 @@ The organization-owned App needs organization Projects write and repository
 Issues write/Pull requests read. Installation tokens are short-lived and revoked
 at process exit. Never paste tokens or PEM keys into logs or issues.
 
+After saving App permission changes, approve the pending update on its installed
+instance. The workflow checks actual grants before mutations and restricts each
+token to this repository. If GitHub reserves visibility changes for a human admin,
+set the created Project to Public once in its settings and rerun. Public visibility
+and saved view/filter counts are verified before report publication.
+
 Repository Contents remains read-only. GitHub may require Contents write to link
 a Project to the repository's Projects tab; this optional one-time link can be
 added by a maintainer in that tab. Tracking and public dashboard links work
