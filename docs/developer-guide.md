@@ -112,12 +112,18 @@ parity, backups/restores, or existing-data cutover; see [deployment](deployment.
 
 ## Repository tracking automation
 
+Start with the [project tracking guide](project-tracking.md) for the generated
+progress report, global diagram and feature graph index. Issue #341 and parent
+comments are supplementary contextual views.
+
 The [Project tracking workflow](../.github/workflows/project-tracking.yml) reads
 native issue relationships and open PRs, reconciles the public organization
-Project, and maintains App-owned graph/report comments. It runs daily at 12:17
-UTC and on issue/PR changes after merge; maintainers can also dispatch it manually.
-All runs check out trusted default-branch code; the App private key never reaches
-a contributor's PR checkout.
+Project, and maintains App-owned graph/report comments. It runs every 30 minutes
+and on supported issue/PR changes; maintainers can also dispatch it manually.
+Event/scheduled runs use default-branch code; manual runs use the selected
+maintainer-controlled revision. The App private key never reaches a contributor's
+PR checkout. A separate job publishes verified documentation using only the
+built-in token with Contents write, restricted in code to `generated-docs`.
 
 Maintainers configure Actions variable `RELIS_TRACKING_APP_ID`, secret
 `RELIS_TRACKING_APP_PRIVATE_KEY`, and variables `RELIS_TRACKING_LEAD` and
@@ -141,7 +147,7 @@ baseline values for known missing items, then rereads the views. Human planning
 fields remain untouched; persistent disagreement fails with missing issue numbers.
 
 The tracking App needs no Contents, Checks or Actions permissions; workflow checkout
-uses the built-in read-only GITHUB_TOKEN. GitHub may require Contents write to link
+uses the built-in read-only GITHUB_TOKEN in the reconciliation job. GitHub may require Contents write to link
 a Project to the repository's Projects tab; this optional one-time link can be
 added by a maintainer in that tab. Tracking and public dashboard links work
 independently of that link and do not need code-write permission. Interrupted
@@ -162,7 +168,7 @@ Partial API reads, cycles and ambiguous managed resources fail the workflow;
 mutations are never blindly retried. After a failure, inspect its Actions log,
 correct permissions or inconsistent data, and rerun. Existing issue requirements,
 human comments, native edges, sizes, priorities and target dates are preserved.
-Project field changes reconcile daily, so missed events recover automatically.
+Project field changes reconcile every 30 minutes, so missed events recover automatically.
 
 Planning policy and approval evidence stay in the separate
 [tracking guide](https://github.com/geodes-sms/relis_migration/blob/main/context/project-tracking.md).

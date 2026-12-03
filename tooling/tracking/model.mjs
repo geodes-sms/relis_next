@@ -106,7 +106,7 @@ export function analyze(snapshot, { now = new Date().toISOString(), milestone = 
       ageDays: Math.max(0, Math.floor((instant - Date.parse(pull.reviewRequestedAt ?? pull.createdAt)) / 86400000)),
       ageBasis: pull.reviewRequestedAt ? "review requested" : "PR opened; review-request time unavailable",
     }))
-    .sort((a, b) => b.ageDays - a.ageDays);
+    .sort((a, b) => b.ageDays - a.ageDays || a.number - b.number);
   return {
     repository: snapshot.repository,
     generatedAt: now,
@@ -186,14 +186,17 @@ export function graph(analysis, parent = null) {
 
 /**
  * @param {ReturnType<typeof analyze>} analysis
- * @param {{projectUrl?:string|null,lead?:string,reviewers?:string[]}} options
+ * @param {{projectUrl?:string|null,lead?:string,reviewers?:string[],includeTimestamp?:boolean,planning?:{unsized:number,unprioritized:number,invalidReady:number[]}|null}} options
  */
-export function report(analysis, { projectUrl = null, lead = "Not configured", reviewers = [] } = {}) {
+export function report(
+  analysis,
+  { projectUrl = null, lead = "Not configured", reviewers = [], includeTimestamp = true, planning = null } = {},
+) {
   const { totals } = analysis;
   const bullet = (row) => `- [#${row.number}](${row.url}) ${label(row.title)}`;
   return [
     "## ReLiS Next migration progress",
-    `Snapshot: ${analysis.generatedAt}. ${projectUrl ? `[Project](${projectUrl}).` : "Project configuration pending."}`,
+    `${includeTimestamp ? `Snapshot: ${analysis.generatedAt}. ` : ""}${projectUrl ? `[Project](${projectUrl}).` : "Project configuration pending."}`,
     `Project lead: ${lead}. Current reviewers: ${reviewers.join(", ") || "not configured"}. Intern membership: managed through GitHub assignees.`,
     "Target window: summer 2027. Exact release and internship dates are unconfirmed. Forecast: unavailable until representative throughput and team availability are recorded.",
     [
@@ -224,5 +227,15 @@ export function report(analysis, { projectUrl = null, lead = "Not configured", r
     graph(analysis),
     "```",
     "Required release evidence includes behavioral parity (#339), data reconciliation/rehearsal (#312), delivery/recovery (#44), and maintained documentation (#319). Production activation remains a separate decision.",
+    ...(planning
+      ? [
+          `Open baseline leaves without a size: ${planning.unsized}; without a priority: ${planning.unprioritized}.`,
+          ...(planning.invalidReady.length
+            ? [
+                `Human review required: Ready issues with unresolved gates or no owner: ${planning.invalidReady.map((number) => `#${number}`).join(", ")}.`,
+              ]
+            : []),
+        ]
+      : []),
   ].join("\n\n");
 }
