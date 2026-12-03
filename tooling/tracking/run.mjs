@@ -20,6 +20,26 @@ try {
         owner: repository.split("/")[0],
       })
     : githubClient(process.env.GITHUB_TOKEN);
+  if (flags.has("--publish")) {
+    console.log(
+      JSON.stringify({
+        trackingApp: client.appSlug,
+        owner: client.appOwner,
+        grantedPermissions: client.installationPermissions,
+      }),
+    );
+    const required = { organization_projects: "write", issues: "write", pull_requests: "read" };
+    const missing = Object.entries(required)
+      .filter(
+        ([name, access]) =>
+          client.installationPermissions[name] !== "write" && client.installationPermissions[name] !== access,
+      )
+      .map(([name, access]) => `${name}=${access}`);
+    if (missing.length)
+      throw new Error(
+        `Tracking App installation lacks required permissions: ${missing.join(", ")}. Save the App permissions and approve the installation's pending permission update.`,
+      );
+  }
   const snapshot = await collect(client, repository);
   // Validate the entire source graph before any Project/issue mutations.
   analyze(snapshot);
