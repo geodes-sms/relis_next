@@ -1,0 +1,57 @@
+name: Project tracking
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, assigned, unassigned, labeled, unlabeled, milestoned, demilestoned]
+  pull_request_target:
+    types:
+      [opened, edited, closed, reopened, ready_for_review, converted_to_draft, review_requested, review_request_removed]
+  schedule:
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: Create/resume the fixed initial migration baseline
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relis-project-tracking
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # PR events execute only trusted default-branch automation. Never check out
+      # a contributor's PR head in a job holding the installation private key.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Reconcile native issue tracking
+        env:
+          RELIS_TRACKING_APP_ID: ${{ vars.RELIS_TRACKING_APP_ID }}
+          RELIS_TRACKING_APP_PRIVATE_KEY: ${{ secrets.RELIS_TRACKING_APP_PRIVATE_KEY }}
+          RELIS_TRACKING_LEAD: ${{ vars.RELIS_TRACKING_LEAD }}
+          RELIS_TRACKING_REVIEWERS: ${{ vars.RELIS_TRACKING_REVIEWERS }}
+          BOOTSTRAP: ${{ inputs.bootstrap == true }}
+        run: |
+          if [ "$BOOTSTRAP" = true ]; then
+            node tooling/tracking/run.mjs --publish --bootstrap
+          else
+            node tooling/tracking/run.mjs --publish
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-tracking
+          path: artifacts/project-tracking/
+          retention-days: 30
+          if-no-files-found: error

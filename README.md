@@ -9,6 +9,10 @@ Control database baseline. Authentication and systematic review workflows are
 still being migrated. The local Docker stack runs development servers; production
 release packaging and existing-data cutover are not ready.
 
+Delivery progress: [public Project](https://github.com/orgs/geodes-sms/projects/7),
+[dashboard and dependency graphs](https://github.com/geodes-sms/relis_next/issues/341),
+and [V1 Migration milestone](https://github.com/geodes-sms/relis_next/milestone/1).
+
 ## Quick start
 
 Use Node.js 24, the pnpm version in [package.json](package.json), and Docker with
