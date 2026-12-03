@@ -33,7 +33,10 @@ export function githubClient(token, { fetcher = fetch } = {}) {
     });
     // Never print response bodies or credentials. Do not blindly retry mutations:
     // an interrupted response may follow a successful create operation.
-    if (!response.ok) throw new Error(`GitHub ${method} ${path.split("?")[0]} failed (${response.status}).`);
+    if (!response.ok)
+      throw Object.assign(new Error(`GitHub ${method} ${path.split("?")[0]} failed (${response.status}).`), {
+        status: response.status,
+      });
     return response.status === 204 ? null : response.json();
   }
   async function graphql(query, variables = {}) {

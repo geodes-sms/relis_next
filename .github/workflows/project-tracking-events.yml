@@ -1,0 +1,28 @@
+name: Project tracking events
+
+on:
+  pull_request:
+    types:
+      [
+        opened,
+        edited,
+        closed,
+        reopened,
+        synchronize,
+        ready_for_review,
+        converted_to_draft,
+        review_requested,
+        review_request_removed,
+      ]
+
+permissions: {}
+
+jobs:
+  signal:
+    name: Signal trusted tracking reconciliation
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # No checkout, secrets, artifacts or token permissions. workflow_run wakes
+      # trusted default-branch code, which rereads GitHub's native state.
+      - run: echo "PR metadata changed; tracking reconciliation requested."

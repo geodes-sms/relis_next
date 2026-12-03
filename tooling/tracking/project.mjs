@@ -1,4 +1,5 @@
 import { analyze, graph, report } from "./model.mjs";
+import { documentationUrl } from "./documentation.mjs";
 
 export const marker = "<!-- relis-tracking:v1 -->";
 export const baselineTitle = "V1 Migration";
@@ -440,7 +441,7 @@ export async function upsertComment(client, repository, number, key, content) {
 
 export async function publish(client, snapshot, project, milestone, roles, itemResult) {
   const analysis = analyze(snapshot, { milestone: milestone.number });
-  const content = report(analysis, { ...roles, projectUrl: project.url });
+  const content = report(analysis, { ...roles, projectUrl: project.url, planning: itemResult });
   const path = `/repos/${snapshot.repository}`;
   const labels = await client.pages(`${path}/labels`);
   if (!labels.some((label) => label.name === "tracking:meta"))
@@ -465,12 +466,8 @@ export async function publish(client, snapshot, project, milestone, roles, itemR
         labels: ["tracking:meta"],
       },
     }));
-  const warnings =
-    `\n\nOpen baseline leaves without a size: ${itemResult.unsized}; without a priority: ${itemResult.unprioritized}.` +
-    (itemResult.invalidReady.length
-      ? `\n\nHuman review required: Ready issues with unresolved gates or no owner: ${itemResult.invalidReady.map((number) => `#${number}`).join(", ")}.`
-      : "");
-  await upsertComment(client, snapshot.repository, hub.number, "current", content + warnings);
+  const linkedContent = `[Tracking documentation](${documentationUrl(snapshot.repository)})\n\n${content}`;
+  await upsertComment(client, snapshot.repository, hub.number, "current", linkedContent);
   // One immutable weekly snapshot, keyed by Monday UTC. Daily current reports
   // remain fresh; prior weekly observations are never rewritten.
   const day = new Date(analysis.generatedAt);
@@ -478,19 +475,19 @@ export async function publish(client, snapshot, project, milestone, roles, itemR
   const week = day.toISOString().slice(0, 10);
   const comments = await client.pages(`${path}/issues/${hub.number}/comments`);
   if (!comments.some((comment) => comment.body?.startsWith(`${marker} week:${week}\n`)))
-    await upsertComment(client, snapshot.repository, hub.number, `week:${week}`, content + warnings);
+    await upsertComment(client, snapshot.repository, hub.number, `week:${week}`, linkedContent);
   for (const row of analysis.rows.filter((row) => !row.leaf)) {
     await upsertComment(
       client,
       snapshot.repository,
       row.number,
       "dependencies",
-      `### Native dependency graph\n\nDotted edges contain children; solid edges block work. Ordered child execution and inherited prerequisites remain readiness gates. [Dashboard](${hub.html_url}) · [Project](${project.url})\n\n\`\`\`mermaid\n${graph(analysis, row.number)}\n\`\`\``,
+      `### Native dependency graph\n\nDotted edges contain children; solid edges block work. Ordered child execution and inherited prerequisites remain readiness gates. [Tracking documentation](${documentationUrl(snapshot.repository)}) · [Supplementary dashboard](${hub.html_url}) · [Project](${project.url})\n\n\`\`\`mermaid\n${graph(analysis, row.number)}\n\`\`\``,
     );
   }
   return {
     analysis,
-    markdown: content + warnings,
+    markdown: linkedContent,
     hubUrl: hub.html_url,
     projectUrl: project.url,
     milestone: milestone.number,

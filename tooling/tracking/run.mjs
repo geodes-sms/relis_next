@@ -2,6 +2,7 @@ import { mkdir, writeFile, appendFile } from "node:fs/promises";
 import { collect, githubClient, installationClient, validatePermissions } from "./github.mjs";
 import { analyze, graph, report } from "./model.mjs";
 import { baseline, configureProject, syncItems, publish, verifyProject } from "./project.mjs";
+import { documentation } from "./documentation.mjs";
 
 const flags = new Set(process.argv.slice(2));
 if (
@@ -63,6 +64,15 @@ try {
   await writeFile("artifacts/project-tracking/result.json", JSON.stringify(result, null, 2));
   await writeFile("artifacts/project-tracking/report.md", result.markdown);
   await writeFile("artifacts/project-tracking/dependencies.mmd", graph(result.analysis));
+  if (flags.has("--publish")) {
+    const files = documentation(result, roles);
+    await writeFile("artifacts/project-tracking/documentation.json", JSON.stringify(files, null, 2));
+    for (const [path, content] of Object.entries(files)) {
+      const target = `artifacts/project-tracking/documentation/${path}`;
+      await mkdir(target.slice(0, target.lastIndexOf("/")), { recursive: true });
+      await writeFile(target, content);
+    }
+  }
   if (process.env.GITHUB_STEP_SUMMARY)
     await appendFile(
       process.env.GITHUB_STEP_SUMMARY,

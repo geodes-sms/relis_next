@@ -9,9 +9,9 @@ Control database baseline. Authentication and systematic review workflows are
 still being migrated. The local Docker stack runs development servers; production
 release packaging and existing-data cutover are not ready.
 
-Delivery progress: [public Project](https://github.com/orgs/geodes-sms/projects/7),
-[dashboard and dependency graphs](https://github.com/geodes-sms/relis_next/issues/341),
-and [V1 Migration milestone](https://github.com/geodes-sms/relis_next/milestone/1).
+Delivery progress: [project tracking guide](docs/project-tracking.md),
+[live progress](https://github.com/geodes-sms/relis_next/blob/generated-docs/progress.md),
+and [dependency graphs](https://github.com/geodes-sms/relis_next/blob/generated-docs/dependencies.md).
 
 ## Quick start
 
@@ -40,6 +40,7 @@ for prerequisites, native development, and safe shutdown.
 | Developers | [Developer guide](docs/developer-guide.md) · [Architecture](docs/architecture.md) · [Database](docs/database.md) · [Testing and coverage](docs/testing.md) |
 | Operators | [Configuration](docs/configuration.md) · [Local development stack](docs/local-stack.md) · [Deployment and release status](docs/deployment.md) |
 | Everyone | [Troubleshooting](docs/troubleshooting.md) |
+| Project team | [Project tracking, progress and dependency graphs](docs/project-tracking.md) |
 
 The guides describe implemented behavior and its limits. Migration instructions,
 agent guidance, target specifications, decisions, audits, and session records live
